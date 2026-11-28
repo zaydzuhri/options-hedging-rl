@@ -89,6 +89,51 @@ pre { margin: 0; overflow-x: auto; background: var(--surface); box-shadow: inset
 header.hero { display: grid; gap: 16px; }
 .claim { border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; max-width: 64ch; font-size: var(--step-1); line-height: 1.45; margin: 0; }
 
+/* title block: title, authors and links on the left, the QR code to this page on the right */
+.titleblock { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: start; }
+.titleblock > div { display: grid; gap: 12px; min-width: 0; }
+.authors { margin: 0; font-size: 1.0625rem; }
+.affil { margin: 0; font-size: var(--step--1); color: var(--ink-2); }
+.links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: 0.9375rem; }
+.links button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.qr { display: grid; gap: 6px; justify-items: center; font: 500 0.75rem/1.3 var(--f-mono); color: var(--ink-2); text-decoration: none; text-align: center; }
+.qr img { width: 112px; height: 112px; background: #fff; padding: 6px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--ring); }
+@media (max-width: 640px) { .titleblock { grid-template-columns: 1fr; } .qr { display: none; } }
+
+/* key results: the three numbers to read from across the room */
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.stat { background: var(--surface); box-shadow: inset 0 0 0 1px var(--ring); border-top: 4px solid var(--axis); border-radius: 6px; padding: 12px 16px 14px; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.stat.mpc { border-top-color: var(--s-mpc); } .stat.learned { border-top-color: var(--s-learned); } .stat.ww { border-top-color: var(--s-ww); }
+.stat .k { font: 500 var(--step--1)/1.3 var(--f-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); }
+.stat .big { font: 600 clamp(2.25rem, 1.7rem + 2.2vw, 3.25rem)/1 var(--f-display); font-variant-numeric: tabular-nums; }
+.stat .v { font-size: 0.9375rem; line-height: 1.4; color: var(--ink-2); }
+@media (max-width: 640px) { .stats { grid-template-columns: 1fr; } }
+
+.abstract { max-width: 75ch; display: grid; gap: 8px; }
+.abstract p { margin: 0; }
+
+/* numbered display equations */
+.eqs { display: grid; gap: 12px; max-width: 80ch; min-width: 0; }
+.eqs > p { margin: 0; }
+.eq { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; margin: 0; }
+.eq .tex { overflow-x: auto; overflow-y: hidden; min-width: 0; padding: 4px 0; text-align: center; }
+.eq .no { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.katex { font-size: 1.06em; }
+.eq .katex-display { margin: 0; }
+
+.figno { font-weight: 600; color: var(--ink); }
+.tabno { font: 600 1rem/1.3 var(--f-display); margin: 0; }
+details.numbers > summary { cursor: pointer; font: 500 var(--step--1)/1.3 var(--f-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); }
+details.numbers[open] > summary { margin-bottom: 10px; }
+
+/* poster figures: PNGs drawn on a light surface, shown as prints in both themes */
+.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.gallery a { display: grid; gap: 8px; align-content: start; color: var(--ink); text-decoration: none; background: var(--surface); box-shadow: inset 0 0 0 1px var(--ring); border-radius: 6px; padding: 10px; }
+.gallery a:hover { box-shadow: inset 0 0 0 1px var(--axis); }
+.gallery img { width: 100%; height: 150px; object-fit: contain; background: #fcfcfb; border-radius: 4px; }
+.gallery .cap { font-size: 0.875rem; line-height: 1.4; }
+.gallery .cap code { color: var(--ink-2); }
+
 /* system diagram */
 .loop { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
 .node { background: var(--surface); box-shadow: inset 0 0 0 1px var(--ring); border-radius: 6px; padding: 12px 14px; display: grid; gap: 4px; align-content: start; position: relative; min-width: 0; }
@@ -150,6 +195,14 @@ select { font: 400 0.9375rem var(--f-body); color: var(--ink); background: var(-
 .c-ref { stroke: var(--s-ref); } .f-ref { fill: var(--s-ref); }
 .c-spot { stroke: var(--ink-2); }
 .area-dp { fill: var(--s-dp); fill-opacity: 0.28; stroke: none; }
+.whisker { stroke-width: 2; stroke-linecap: round; }
+.mk { stroke: var(--surface); stroke-width: 1.5; }
+.mk.open { fill: var(--surface); stroke-width: 2; }
+.colhl { fill: var(--wash); }
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px 20px; }
+.panel { display: grid; gap: 2px; min-width: 0; }
+.panel h4 { margin: 0; font: 600 0.9375rem/1.3 var(--f-display); }
+.panel h4 span { font: 400 var(--step--1) var(--f-body); color: var(--ink-2); }
 
 .tip { position: absolute; pointer-events: none; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--ring), 0 6px 18px rgba(0,0,0,0.12); border-radius: 6px; padding: 8px 10px; font-size: 0.8125rem; line-height: 1.35; min-width: 150px; z-index: 2; display: grid; gap: 3px; }
 .tip .t { font: 500 0.75rem var(--f-mono); color: var(--ink-2); }
@@ -174,28 +227,74 @@ table.data td.sig { font-weight: 600; color: var(--ink); }
 
 .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
 .check { background: var(--surface); box-shadow: inset 0 0 0 1px var(--ring); border-radius: 6px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.checks.two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
 .check h3 { font-size: 1.0625rem; }
 .check p { margin: 0; font-size: 0.9375rem; color: var(--ink-2); }
 .check .num { color: var(--ink); font-weight: 500; }
 
 footer { max-width: 1080px; margin: 0 auto; padding-block: 0 48px; font-size: var(--step--1); color: var(--ink-2); }
 @media (prefers-reduced-motion: no-preference) { .seg button { transition: background 120ms ease; } }
+
+/* Print / save as PDF: a light handout. Controls are hidden and every figure is reset to its default
+   state before printing (script below), so the captions describe what is on paper. */
+@media print {
+  :root, :root:not([data-theme="light"]), :root[data-theme="dark"] {
+    --plane: #fff; --surface: #fff; --ink: #000; --ink-2: #3d3c39; --muted: #5b5a55; --grid: #e1e0d9; --axis: #c3c2b7;
+    --ring: rgba(0, 0, 0, 0.18); --wash: rgba(42, 120, 214, 0.08); --accent: #1f5fae; --s-mpc: #2a78d6; --s-dp: #eb6834;
+    --s-learned: #1baf7a; --s-ww: #eda100; --s-mlp: #e87ba4; --s-ref: #0b0b0b; color-scheme: light;
+  }
+  @page { margin: 14mm 12mm; }
+  body { padding: 0; font-size: 10pt; }
+  main { max-width: none; padding-block: 0; gap: 22pt; }
+  .controls, .tip, .noprint, footer { display: none !important; }
+  figure { box-shadow: none; border: 1px solid #c9c8c2; padding: 10pt; }
+  section { display: block; }   /* page-break rules are ignored between grid items */
+  section > * + * { margin-top: 12pt; }
+  figure, .eq, .stat, .check, .panel, table, pre, .prose { break-inside: avoid; }
+  .prose { break-after: avoid; }
+  pre { white-space: pre-wrap; overflow: visible; }
+  .plot svg { width: 100%; height: auto; }
+  .scroll, .eq .tex { overflow: visible; }
+  main a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.85em; color: var(--ink-2); word-break: break-all; }
+}
 </style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 <body>
 <main>
 
 <header class="hero">
-  <p class="eyebrow">IFT 6162 · Reinforcement Learning and Optimal Control · Fall 2026</p>
-  <h1>Plan or learn the no-trade band?</h1>
-  <p class="lede">We sell an option and hedge it by trading the stock every day. Each trade costs money, so the question is when to trade and how much. We find the trading policy two ways and check both against the exact answer: <strong>plan</strong> it online with model predictive control, which needs a model of the market but no training, or <strong>learn</strong> it offline with deep hedging, which needs data but no model.</p>
-  <p class="claim" id="claim">With 10 bps trading costs, MPC closes <span class="num" data-bind="mpcClosed">93%</span> of the gap between daily delta hedging and the exact optimum on unseen paths, without any training; the learned band closes <span class="num" data-bind="learnedClosed">96%</span>, and the published Whalley–Wilmott band none of it. On four real stocks in 2019–2025, the planners gave the steadiest gains over daily delta, while the learned policies ranged from the best to the worst, depending on the trend they had learned.</p>
-  <p class="byline">Team: <em>add the three team members</em> · Code: <a href="https://github.com/zaydzuhri/options-hedging-rl">github.com/zaydzuhri/options-hedging-rl</a></p>
+  <div class="titleblock">
+    <div>
+      <p class="eyebrow">IFT 6162 · Reinforcement Learning and Optimal Control · Fall 2026</p>
+      <h1>Plan or learn the no-trade band?</h1>
+      <p class="authors"><em>Add the three team members</em></p>
+      <p class="affil">Université de Montréal</p>
+      <ul class="links">
+        <li><a href="https://github.com/zaydzuhri/options-hedging-rl">Code</a></li>
+        <li><a href="#s-figures">Poster figures</a></li>
+        <li class="noprint"><button type="button" id="print">Print / save as PDF</button></li>
+      </ul>
+    </div>
+    <a class="qr" href="https://zaydzuhri.github.io/options-hedging-rl/"><img src="figures/qr.svg" alt="QR code linking to this page"><span>this page</span></a>
+  </div>
+  <div class="stats" role="list" aria-label="Key results">
+    <div class="stat mpc" role="listitem"><span class="k">MPC band · no training</span><span class="big num" data-bind="mpcClosed">93%</span><span class="v">of the gap between daily delta hedging and the exact optimum closed</span></div>
+    <div class="stat learned" role="listitem"><span class="k">Learned band · deep hedging</span><span class="big num" data-bind="learnedClosed">96%</span><span class="v">of the same gap closed</span></div>
+    <div class="stat ww" role="listitem"><span class="k">Whalley–Wilmott band</span><span class="big num" data-bind="wwClosed">−5%</span><span class="v">no better than daily delta (Fig. 2)</span></div>
+  </div>
+  <p class="byline">Black–Scholes market, 10 bps trading costs, <span class="num" data-bind="nTest">20,476</span> unseen paths, entropic risk with a = 1.</p>
 </header>
+
+<section aria-labelledby="h-abstract" class="abstract">
+  <h2 id="h-abstract" class="eyebrow">Abstract</h2>
+  <p>We sell a one-month call and hedge it by trading the stock once a day, paying a cost proportional to every trade. With costs, the optimal policy is a no-trade band around the Black–Scholes delta whose width depends on the whole remaining horizon. We find it two ways and compare both against the exact optimum from dynamic programming: we <strong>plan</strong> it online with model predictive control, which needs a model of the market but no training, or <strong>learn</strong> it offline with deep hedging, which needs data but no model. Both minimize the entropic risk of the final P&amp;L by differentiating through it. With 10 bps costs, MPC closes <span class="num" data-bind="mpcClosed">93%</span> of the gap between daily delta hedging and the optimum and the learned band <span class="num" data-bind="learnedClosed">96%</span>, while the published Whalley–Wilmott band closes none of it. On four real stocks in 2019–2025, the planners gave the steadiest gains over daily delta, while the learned policies ranged from the best to the worst, depending on the trend they had learned.</p>
+</section>
 
 <section aria-labelledby="h-problem">
   <div class="prose">
-    <p class="eyebrow">The control problem</p>
+    <p class="eyebrow">1 · The control problem</p>
     <h2 id="h-problem">One option, 21 trading days, a trade every day</h2>
     <p>On day 0 we sell a one-month at-the-money call on one share and collect its premium. Every day the policy chooses how many shares to hold. At expiry we pay the option's payoff and sell the shares. Holding the Black–Scholes <em>delta</em> cancels small price moves, but delta changes every day, and every trade pays a cost proportional to the dollars traded.</p>
     <p>Without costs, each day can be decided on its own: hold delta. With costs, today's position is tomorrow's starting point, so a trade now changes what every later trade costs. The best policy is then a <strong>no-trade band</strong> around delta: hold your position while it is inside the band, and otherwise trade only to its nearest edge. How wide the band should be depends on the whole remaining horizon.</p>
@@ -206,9 +305,17 @@ footer { max-width: 1080px; margin: 0 auto; padding-block: 0 48px; font-size: va
     <div class="node u" role="listitem"><span class="k">Control u<sub>t</sub></span><span class="v">Shares to hold until tomorrow. Constraint: 0 ≤ u<sub>t</sub> ≤ 1.</span></div>
     <div class="node" role="listitem"><span class="k">Dynamics</span><span class="v">q<sub>t+1</sub> = u<sub>t</sub>; cash pays (u<sub>t</sub> − q<sub>t</sub>)S<sub>t</sub> plus cost λ|u<sub>t</sub> − q<sub>t</sub>|S<sub>t</sub>, then earns interest.</span></div>
   </div>
+  <div class="eqs">
+    <p>With Δt one trading day, r the interest rate and λ the cost per dollar traded, the position and the cash evolve as</p>
+    <div class="eq"><div class="tex" data-tex="q_{t+1} = u_t, \qquad c_{t+1} = e^{r\Delta t}\big(c_t - (u_t - q_t)\,S_t - \lambda\,\lvert u_t - q_t\rvert\,S_t\big), \qquad 0 \le u_t \le 1,">q<sub>t+1</sub> = u<sub>t</sub>,  c<sub>t+1</sub> = e<sup>rΔt</sup>(c<sub>t</sub> − (u<sub>t</sub> − q<sub>t</sub>)S<sub>t</sub> − λ|u<sub>t</sub> − q<sub>t</sub>|S<sub>t</sub>),  0 ≤ u<sub>t</sub> ≤ 1,</div><span class="no">(1)</span></div>
+    <p>starting from the premium, c<sub>0</sub> = premium and q<sub>0</sub> = 0. At expiry N we sell the shares and pay the call's payoff:</p>
+    <div class="eq"><div class="tex" data-tex="\mathrm{P\&amp;L} = c_N + q_N S_N - \lambda\,\lvert q_N\rvert\,S_N - (S_N - K)^+ .">P&amp;L = c<sub>N</sub> + q<sub>N</sub>S<sub>N</sub> − λ|q<sub>N</sub>|S<sub>N</sub> − (S<sub>N</sub> − K)<sup>+</sup>.</div><span class="no">(2)</span></div>
+    <p>Every method chooses a policy π, using only what is known on day t, to minimize the entropic risk of that P&amp;L:</p>
+    <div class="eq"><div class="tex" data-tex="\min_{\pi}\; \rho_a(\mathrm{P\&amp;L}) = \frac{1}{a}\log \mathbb{E}\big[e^{-a\,\mathrm{P\&amp;L}}\big] = -\mathrm{CE}, \qquad u_t = \pi_t\big(S_{0:t},\ \hat\sigma_{0:t},\ q_t\big).">min<sub>π</sub> ρ<sub>a</sub>(P&amp;L) = (1/a)·log E[e<sup>−a·P&amp;L</sup>] = −CE,  u<sub>t</sub> = π<sub>t</sub>(S<sub>0:t</sub>, σ̂<sub>0:t</sub>, q<sub>t</sub>).</div><span class="no">(3)</span></div>
+  </div>
   <div class="scroll">
     <table class="spec">
-      <tr><th>Objective</th><td>Every method minimizes the same thing: the entropic risk (1/a)·log E[e<sup>−a·P&amp;L</sup>] of the final P&amp;L = premium + share gains − payoff − costs. It equals minus the <em>certainty equivalent</em>, the sure amount a risk-averse seller would trade the random P&amp;L for. a = 1 in the Black–Scholes world, a = 0.3 on real data.</td></tr>
+      <tr><th>Objective</th><td>Every method minimizes the same thing, Eq. (3). The entropic risk equals minus the <em>certainty equivalent</em> CE, the sure amount a risk-averse seller would trade the random P&amp;L for. a = 1 in the Black–Scholes world, a = 0.3 on real data.</td></tr>
       <tr><th>Information</th><td>The policy sees only what is known on day t: no look-ahead. Everything is fit, trained or tuned on data before the test period.</td></tr>
       <tr><th>Assumption</th><td>We are a price taker: our trades do not move the market, so history can be replayed as the disturbance. This also makes the P&amp;L differentiable in our actions.</td></tr>
     </table>
@@ -217,21 +324,34 @@ footer { max-width: 1080px; margin: 0 auto; padding-block: 0 48px; font-size: va
 
 <section aria-labelledby="h-methods">
   <div class="prose">
-    <p class="eyebrow">Methods</p>
+    <p class="eyebrow">2 · Methods</p>
     <h2 id="h-methods">Four ways to choose the trade</h2>
-    <p>All four answer the same question, how many shares to hold until tomorrow, for the same objective. They differ in what they need: a formula, a model, or data. Daily delta hedging, which ignores costs, is the baseline.</p>
+    <p>All four answer the same question, how many shares to hold until tomorrow, for the same objective, Eq. (3). They differ in what they need: a formula, a model, or data. Daily delta hedging, which ignores costs, is the baseline.</p>
   </div>
-  <div class="checks">
-    <div class="check method"><h3><span class="key" data-key="ww"></span>Whalley–Wilmott band</h3><p class="need">Needs: a formula</p><p>The published answer for small costs and continuous trading (1997): hold anything within (3/2 · e<sup>−rτ</sup> · λ · S · Γ² / a)<sup>1/3</sup> of delta. The band is wide where gamma is large, because there delta jumps around and chasing it is expensive.</p></div>
-    <div class="check method"><h3><span class="key" data-key="dp"></span>Dynamic programming</h3><p class="need">Needs: the model, a small state</p><p>Backward induction over (day, spot, shares held), from expiry to today. With entropic risk the cash drops out of the value function, so the state stays three-dimensional and the answer is exact: the true optimum when the model is right, our ground truth.</p></div>
-    <div class="check method"><h3><span class="key" data-key="mpc"></span>Model predictive control</h3><p class="need">Needs: a model to simulate · no training</p><p>Every day: simulate 1,024 futures from the model, choose today's trade and a no-trade band for the remaining days (three numbers) by gradient descent through the simulated P&amp;L, make today's trade, and plan again tomorrow from what actually happened. About 10 ms per decision.</p></div>
-    <div class="check method"><h3><span class="key" data-key="learned"></span>Deep hedging</h3><p class="need">Needs: data or a simulator · training</p><p>A small network outputs the edges of a no-trade band from moneyness, time and volatility. It is trained offline by backpropagating the risk of the P&amp;L through whole episodes; each decision is then one forward pass.</p></div>
+  <div class="checks two">
+    <div class="check method"><h3><span class="key" data-key="ww"></span>Whalley–Wilmott band</h3><p class="need">Needs: a formula · Eq. (4)</p><p>The published answer for small costs and continuous trading [1]: hold anything within a fixed distance of delta. The band is wide where gamma is large, because there delta jumps around and chasing it is expensive.</p></div>
+    <div class="check method"><h3><span class="key" data-key="dp"></span>Dynamic programming</h3><p class="need">Needs: the model, a small state · Eq. (5)</p><p>Backward induction over (day, spot, shares held), from expiry to today [2]. With entropic risk the cash drops out of the value function, so the state stays three-dimensional and the answer is exact: the true optimum when the model is right, our ground truth.</p></div>
+    <div class="check method"><h3><span class="key" data-key="mpc"></span>Model predictive control</h3><p class="need">Needs: a model to simulate · no training · Eq. (6)</p><p>Every day: simulate 1,024 futures from the model, choose today's trade and a no-trade band for the remaining days (three numbers) by gradient descent through the simulated P&amp;L, make today's trade, and plan again tomorrow from what actually happened [3, 4]. About 10 ms per decision.</p></div>
+    <div class="check method"><h3><span class="key" data-key="learned"></span>Deep hedging</h3><p class="need">Needs: data or a simulator · training · Eq. (7)</p><p>A small network outputs the edges of a no-trade band from moneyness, time and volatility [5]. It is trained offline by backpropagating the risk of the P&amp;L through whole episodes [6]; each decision is then one forward pass.</p></div>
+  </div>
+  <div class="eqs">
+    <p><strong>Whalley–Wilmott.</strong> With Δ<sub>t</sub> and Γ<sub>t</sub> the Black–Scholes delta and gamma and τ the time to expiry, trade only to keep</p>
+    <div class="eq"><div class="tex" data-tex="\lvert u_t - \Delta_t\rvert \;\le\; \Big(\tfrac{3}{2}\,e^{-r\tau}\,\frac{\lambda\,S_t\,\Gamma_t^{2}}{a}\Big)^{1/3}.">|u<sub>t</sub> − Δ<sub>t</sub>| ≤ (3/2 · e<sup>−rτ</sup> · λS<sub>t</sub>Γ<sub>t</sub>² / a)<sup>1/3</sup>.</div><span class="no">(4)</span></div>
+    <p><strong>Dynamic programming.</strong> Written for r = 0: the log of the expected exponential loss still to come, ψ<sub>t</sub>, satisfies</p>
+    <div class="eq"><div class="tex" data-tex="\psi_t(S, q) = \min_{0\le u\le 1}\Big\{ a\lambda S\,\lvert u - q\rvert + \log \mathbb{E}\big[e^{-a\,u\,(S_{t+1} - S) + \psi_{t+1}(S_{t+1},\,u)} \,\big|\, S_t = S\big]\Big\}, \qquad \psi_N(S, q) = a\big((S - K)^+ + \lambda\lvert q\rvert S\big),">ψ<sub>t</sub>(S, q) = min<sub>u</sub> { aλS|u − q| + log E[e<sup>−a·u·(S<sub>t+1</sub> − S) + ψ<sub>t+1</sub>(S<sub>t+1</sub>, u)</sup>] },  ψ<sub>N</sub>(S, q) = a((S − K)<sup>+</sup> + λ|q|S),</div><span class="no">(5)</span></div>
+    <p>and the optimal risk is ψ<sub>0</sub>(S<sub>0</sub>, 0)/a minus the premium. The log-expectation term is convex in u, so the minimizer is a band: clip q to [lo<sub>t</sub>(S), hi<sub>t</sub>(S)].</p>
+    <p><strong>Model predictive control.</strong> On day t, draw M = 1,024 paths to expiry from the model and solve</p>
+    <div class="eq"><div class="tex" data-tex="\min_{u_t,\ b,\ w \ge 0}\; \frac{1}{a}\log \frac{1}{M}\sum_{m=1}^{M} e^{-a\,\mathrm{P\&amp;L}^{(m)}}, \qquad u_k^{(m)} = \operatorname{clip}\big(q_k^{(m)},\ \Delta_k^{(m)} + b - w,\ \Delta_k^{(m)} + b + w\big) \ \text{ for } k > t,">min<sub>u<sub>t</sub>, b, w ≥ 0</sub> (1/a)·log (1/M) Σ<sub>m</sub> e<sup>−a·P&amp;L<sup>(m)</sup></sup>,  u<sub>k</sub><sup>(m)</sup> = clip(q<sub>k</sub><sup>(m)</sup>, Δ<sub>k</sub><sup>(m)</sup> + b − w, Δ<sub>k</sub><sup>(m)</sup> + b + w) for k &gt; t,</div><span class="no">(6)</span></div>
+    <p>then apply only u<sub>t</sub> and solve again tomorrow.</p>
+    <p><strong>Deep hedging.</strong> Train the weights φ once, on B episodes from the training years or a simulator:</p>
+    <div class="eq"><div class="tex" data-tex="\min_{\phi}\; \frac{1}{a}\log \frac{1}{B}\sum_{i=1}^{B} e^{-a\,\mathrm{P\&amp;L}^{(i)}(\phi)}, \qquad u_t = \operatorname{clip}\big(q_t,\ \Delta_t - \ell_\phi(x_t),\ \Delta_t + h_\phi(x_t)\big),">min<sub>φ</sub> (1/a)·log (1/B) Σ<sub>i</sub> e<sup>−a·P&amp;L<sup>(i)</sup>(φ)</sup>,  u<sub>t</sub> = clip(q<sub>t</sub>, Δ<sub>t</sub> − ℓ<sub>φ</sub>(x<sub>t</sub>), Δ<sub>t</sub> + h<sub>φ</sub>(x<sub>t</sub>)),</div><span class="no">(7)</span></div>
+    <p>where x<sub>t</sub> is log-moneyness, √τ, volatility and delta. Eqs. (6) and (7) are the same sample average of Eq. (3): MPC minimizes it over three numbers every day, deep hedging over the network's weights once.</p>
   </div>
 </section>
 
 <section aria-labelledby="h-band">
   <div class="prose">
-    <p class="eyebrow">Black–Scholes world · interactive</p>
+    <p class="eyebrow">3.1 · Results · Black–Scholes world · interactive</p>
     <h2 id="h-band">Where to stop trading</h2>
     <p>In a simulated Black–Scholes market (σ = 20%, no drift) the model is known, so dynamic programming gives the exact optimum to compare against. Change the trading cost and the days left, and compare where each method stops trading. MPC has no band to read off, so we ask it: its trade from 0 shares is the lower edge, its trade from 1 share the upper edge.</p>
   </div>
@@ -240,24 +360,32 @@ footer { max-width: 1080px; margin: 0 auto; padding-block: 0 48px; font-size: va
       <div class="control"><span class="label" id="lbl-cost">Trading cost</span><div class="seg" id="cost" role="group" aria-labelledby="lbl-cost"></div></div>
       <div class="control"><label class="label" for="left">Days to expiry</label><input type="range" id="left" min="1" max="21" step="1" value="10"><span class="readout" id="left-out">10 days</span></div>
     </div>
+    <ul class="legend" id="band-legend"></ul>
+    <div class="plot" id="band-plot"></div>
+    <figcaption><span class="figno">Fig. 1.</span> <strong>MPC and the learned band follow the optimal band; Whalley–Wilmott's is far too wide.</strong> The y-axis is how far the shares held may drift from delta before the policy trades. MPC's edges are jagged because each point is a fresh plan over 1,024 random futures. Whalley–Wilmott's formula, Eq. (4), assumes you can trade continuously; with one trade a day, delta moves by about the width of its band between trades. With zero cost every band collapses to delta.</figcaption>
+  </figure>
+  <figure>
+    <div class="controls">
+      <div class="control"><span class="label" id="lbl-cost3">Table at</span><div class="seg" id="cost3" role="group" aria-labelledby="lbl-cost3"></div></div>
+    </div>
     <div class="split">
       <div style="display:grid; gap:10px; min-width:0">
-        <ul class="legend" id="band-legend"></ul>
-        <div class="plot" id="band-plot"></div>
+        <ul class="legend" id="gap-legend"></ul>
+        <div class="plot" id="gap-plot"></div>
       </div>
       <div style="display:grid; gap:8px; min-width:0">
-        <h3 style="font-size:1rem">Out of sample at <span class="num" id="cost-name">10 bps</span></h3>
+        <p class="tabno">Table 1. Out of sample at <span class="num" id="cost-name">10 bps</span></p>
         <div class="scroll"><table class="data" id="risk-table"></table></div>
         <p class="byline" id="risk-note"></p>
       </div>
     </div>
-    <figcaption><strong>MPC and the learned band follow the optimal band; Whalley–Wilmott's is far too wide.</strong> The y-axis is how far the shares held may drift from delta before the policy trades. MPC's edges are jagged because each point is a fresh plan over 1,024 random futures. Where MPC or the learned band differ from the optimal band, the risk barely changes: the table shows both within a fraction of a percent of the optimum at every cost (MPC slightly closer at 0–2 bps, the learned band at 5 bps and above). Whalley–Wilmott's formula assumes you can trade continuously. With one trade a day, delta moves by about the width of its band between trades, so waiting that long is too risky: at 2–5 bps it is worse than daily delta hedging, and only at 20 bps does it beat it. With zero cost every band collapses to delta.</figcaption>
+    <figcaption><span class="figno">Fig. 2.</span> <strong>At every cost, MPC and the learned band stay within a few thousandths of the optimum; Whalley–Wilmott is no better than daily delta below 20 bps.</strong> Extra entropic risk over the exact DP policy on <span class="num" data-bind="nTest">20,476</span> unseen paths (log scale), with paired bootstrap 95% intervals. MPC is slightly closer at 0–2 bps, the learned band at 5 bps and above. Whalley–Wilmott is worse than daily delta hedging at 2–5 bps, ties it at 10 and beats it only at 20 bps. The shaded column is the cost shown in Table 1.</figcaption>
   </figure>
 </section>
 
 <section aria-labelledby="h-loop">
   <div class="prose">
-    <p class="eyebrow">Closed loop · interactive</p>
+    <p class="eyebrow">3.2 · Closed loop · interactive</p>
     <h2 id="h-loop">The same policies, one path at a time</h2>
     <p>Pick a market path from the test set and a cost, and watch each policy's position over the option's life. The dashed line is delta, which the daily delta hedge holds exactly. Trades are the vertical jumps.</p>
   </div>
@@ -270,20 +398,25 @@ footer { max-width: 1080px; margin: 0 auto; padding-block: 0 48px; font-size: va
     <div class="plot" id="loop-spot"></div>
     <div class="plot" id="loop-pos"></div>
     <div class="scroll"><table class="data" id="loop-table"></table></div>
-    <figcaption><strong>DP, MPC and the learned band trade on about 15 of 21 days and stay close to delta.</strong> Whalley–Wilmott trades least and lets its position drift furthest from delta. One path is an anecdote; the table in the previous figure averages over every test path.</figcaption>
+    <figcaption><span class="figno">Fig. S1.</span> <strong>DP, MPC and the learned band trade on about 15 of 21 days and stay close to delta.</strong> Whalley–Wilmott trades least and lets its position drift furthest from delta. One path is an anecdote; Fig. 2 and Table 1 average over every test path.</figcaption>
   </figure>
 </section>
 
 <section aria-labelledby="h-real">
   <div class="prose">
-    <p class="eyebrow">Real data · interactive</p>
+    <p class="eyebrow">3.3 · Real data · interactive</p>
     <h2 id="h-real">Four real stocks, 2019–2025, never seen in training</h2>
     <p>Real daily prices of SPY, Coca-Cola, Johnson &amp; Johnson and Apple. The options are synthetic (Yahoo has no historical option prices): SPY options are priced at VIX, the stocks at their trailing 21-day realized volatility. The test set is a one-month call started every five trading days from 2019 to 2025, about <span class="num" data-bind="realN">350</span> per stock. Nothing is fit, trained or tuned on it.</p>
-    <p>The planners (DP and MPC) plan with a plain Black–Scholes model at the pricing volatility, with the interest rate as the drift: they do not know the real dynamics. The learned policies train on each stock's history before 2019 (from 2005 for SPY, 1990 for the others), or on a GJR-GARCH model fitted to it. Everyone minimizes entropic risk with a = 0.3 (with a = 1, a single bad month would decide the score).</p>
+    <p>The planners (DP and MPC) plan with a plain Black–Scholes model at the pricing volatility, with the interest rate as the drift: they do not know the real dynamics. The learned policies train on each stock's history before 2019 (from 2005 for SPY, 1990 for the others), or on a GJR-GARCH model [8] fitted to it. Everyone minimizes entropic risk with a = 0.3 (with a = 1, a single bad month would decide the score).</p>
   </div>
   <figure>
-    <div class="scroll"><table class="data" id="real-overview"></table></div>
-    <figcaption><strong>The planners give the steadiest gains; the learned policies swing from best to worst.</strong> Each cell is the certainty-equivalent gain over daily delta hedging ($ per $100 of stock, a = 0.3; higher is better) with its 95% paired block-bootstrap interval; bold: the interval excludes zero. DP and MPC improve on daily delta on SPY, KO and JNJ (significantly on KO and JNJ) and tie it on AAPL, although they plan with a plain Black–Scholes model. The learned policies learned how many shares to hold from their training years: on AAPL, which kept rising (19% a year before 2019, 33% after), they held more stock than delta and earned the trend; on SPY they held about 0.1 share less, which helped in the 2020 crash and cost in the rally.</figcaption>
+    <ul class="legend" id="forest-legend"></ul>
+    <div class="panels" id="forest"></div>
+    <details class="numbers">
+      <summary>Numbers behind Fig. 3</summary>
+      <div class="scroll"><table class="data" id="real-overview"></table></div>
+    </details>
+    <figcaption><span class="figno">Fig. 3.</span> <strong>The planners give the steadiest gains; the learned policies swing from best to worst.</strong> Certainty-equivalent gain over daily delta hedging ($ per $100 of stock, a = 0.3; right of zero is better) with its 95% paired block-bootstrap interval; filled markers: the interval excludes zero. DP and MPC improve on daily delta on SPY, KO and JNJ (significantly on KO and JNJ) and tie it on AAPL, although they plan with a plain Black–Scholes model. The learned policies learned how many shares to hold from their training years: on AAPL, which kept rising (19% a year before 2019, 33% after), they held more stock than delta and earned the trend; on SPY they held about 0.1 share less, which helped in the 2020 crash and cost in the rally.</figcaption>
   </figure>
   <figure>
     <div class="controls">
@@ -294,10 +427,10 @@ footer { max-width: 1080px; margin: 0 auto; padding-block: 0 48px; font-size: va
     <div class="plot" id="real-spot"></div>
     <div class="plot" id="real-pos"></div>
     <div class="scroll"><table class="data" id="real-ep-table"></table></div>
-    <figcaption><strong>One option at a time.</strong> The list starts with the five test options where daily delta hedging lost the most, then two typical months. DP and MPC hold a band around delta and trade about half as often; the learned band carries the tilt it learned from its training years (above delta on AAPL, below it on SPY).</figcaption>
+    <figcaption><span class="figno">Fig. S2.</span> <strong>One option at a time.</strong> The list starts with the five test options where daily delta hedging lost the most, then two typical months. DP and MPC hold a band around delta and trade about half as often; the learned band carries the tilt it learned from its training years (above delta on AAPL, below it on SPY).</figcaption>
   </figure>
   <figure>
-    <h3 style="font-size:1rem">All test options, <span id="real-name">SPY</span></h3>
+    <p class="tabno">Table 2. All test options, <span id="real-name">SPY</span></p>
     <div class="scroll"><table class="data" id="real-table"></table></div>
     <figcaption>Risk is the entropic risk with a = 0.3 (minus the certainty equivalent; lower is better). The gain over daily delta, CVaR (the average of the worst 5% of options), std and mean P&amp;L are in $ per $100 of stock; trades and costs are per option. Bold gain: its 95% block-bootstrap interval excludes zero.</figcaption>
   </figure>
@@ -305,7 +438,7 @@ footer { max-width: 1080px; margin: 0 auto; padding-block: 0 48px; font-size: va
 
 <section aria-labelledby="h-grad">
   <div class="prose">
-    <p class="eyebrow">Why not plain RL?</p>
+    <p class="eyebrow">3.4 · Why not plain RL?</p>
     <h2 id="h-grad">Differentiate through the P&amp;L instead of guessing</h2>
     <p>Both MPC and deep hedging improve a policy by differentiating the simulated P&amp;L: our trades do not move prices, so the P&amp;L is a differentiable function of the positions (the <em>pathwise</em> gradient). Policy-gradient methods such as REINFORCE and PPO instead estimate the gradient from which random actions happened to come with good outcomes (the <em>score function</em>). Both are unbiased estimates of the same gradient, computed here on the same episodes and noise.</p>
   </div>
@@ -318,13 +451,13 @@ footer { max-width: 1080px; margin: 0 auto; padding-block: 0 48px; font-size: va
       <div style="display:grid; gap:6px; min-width:0"><h3 style="font-size:1rem">Gradient error at the initial policy</h3><div class="plot" id="grad-err"></div></div>
       <div style="display:grid; gap:6px; min-width:0"><h3 style="font-size:1rem">Training with each estimator</h3><div class="plot" id="grad-curve"></div></div>
     </div>
-    <figcaption><strong>With the same number of episodes, the pathwise gradient is about <span class="num" data-bind="gradRatio">23</span>× more accurate</strong> at 0.01 shares of exploration, so the score function needs roughly <span class="num" data-bind="gradRatio2">500</span>× more episodes for the same accuracy. With the same optimizer and batch, pathwise training improves steadily while REINFORCE barely moves from where it started (exploration 0.01).</figcaption>
+    <figcaption><span class="figno">Fig. 4.</span> <strong>With the same number of episodes, the pathwise gradient is about <span class="num" data-bind="gradRatio">22</span>× more accurate</strong> at 0.01 shares of exploration (<span class="num" data-bind="gradRatioB">9</span>× at 0.05), so the score function needs roughly <span class="num" data-bind="gradRatio2">480</span>× more episodes for the same accuracy (<span class="num" data-bind="gradRatio2B">80</span>×); errors at a batch of 1,024 episodes. With the same optimizer and batch, pathwise training improves steadily while REINFORCE barely moves from where it started (exploration 0.01).</figcaption>
   </figure>
 </section>
 
 <section aria-labelledby="h-checks">
   <div class="prose">
-    <p class="eyebrow">Verification</p>
+    <p class="eyebrow">4 · Verification</p>
     <h2 id="h-checks">How we checked the numbers</h2>
     <p>Every figure on this page comes from the repository's backtester, the same code the tests exercise (<code>uv run pytest</code>, about 30 seconds, no network).</p>
   </div>
@@ -333,7 +466,7 @@ footer { max-width: 1080px; margin: 0 auto; padding-block: 0 48px; font-size: va
 
 <section aria-labelledby="h-limits">
   <div class="prose">
-    <p class="eyebrow">Limitations</p>
+    <p class="eyebrow">5 · Limitations</p>
     <h2 id="h-limits">What this does not show</h2>
     <ul>
       <li><strong>Synthetic options.</strong> Real data gives real price paths, but option prices come from Black–Scholes at VIX or realized volatility. Real quotes would add a smile, a bid-ask spread on the option, and different vegas.</li>
@@ -348,7 +481,7 @@ footer { max-width: 1080px; margin: 0 auto; padding-block: 0 48px; font-size: va
 
 <section aria-labelledby="h-repro">
   <div class="prose">
-    <p class="eyebrow">Reproduce</p>
+    <p class="eyebrow">6 · Reproduce</p>
     <h2 id="h-repro">Everything above, from a clean checkout</h2>
   </div>
   <pre>uv sync
@@ -359,8 +492,36 @@ uv run train.py    --config configs/spy_bench.json        # same for spy, ko, jn
 uv run backtest.py --config configs/spy_bench.json --workers 10
 uv run train.py    --config configs/gbm_bench.json --gradients
 uv run make_site.py                                       # this page's data (cached; ~2.5 h the first time)</pre>
+</section>
+
+<section aria-labelledby="h-figures" id="s-figures" class="noprint">
   <div class="prose">
-    <p class="byline">References: A. E. Whalley, P. Wilmott, “An asymptotic analysis of an optimal hedging model for option pricing with transaction costs,” <em>Mathematical Finance</em> 7 (1997). S. D. Hodges, A. Neuberger, “Optimal replication of contingent claims under transaction costs,” <em>Review of Futures Markets</em> 8 (1989). A. Bemporad, L. Bellucci, T. Gabbriellini, “Dynamic option hedging via stochastic model predictive control based on scenario simulation,” <em>Quantitative Finance</em> 14 (2014), extended to transaction costs in <em>International Journal of Robust and Nonlinear Control</em> (2017). J. A. Primbs, “Dynamic hedging of basket options under proportional transaction costs using receding horizon control,” <em>International Journal of Control</em> 82 (2009). H. Buehler, L. Gonon, J. Teichmann, B. Wood, “Deep hedging,” <em>Quantitative Finance</em> 19 (2019). S. Imaki, K. Imajo, K. Ito, K. Minami, K. Nakagawa, “No-transaction band network,” arXiv:2103.01775 (2021). M. Kamal, E. Derman, “When you cannot hedge continuously,” Goldman Sachs Quantitative Strategies (1999). L. Glosten, R. Jagannathan, D. Runkle, <em>Journal of Finance</em> 48 (1993). P.-L. Bacon, <a href="https://pierrelucbacon.com/rlbook/"><em>Building Up RL</em></a>.</p>
+    <p class="eyebrow">Poster figures</p>
+    <h2 id="h-figures">Static versions, as printed on the poster</h2>
+    <p>The same results as Figs. 1–4, drawn by <code>make_site.py</code> from the data behind this page. Click one for the full-resolution PNG.</p>
+  </div>
+  <div class="gallery">
+    <a href="figures/bands.png"><img src="figures/bands.png" alt="No-trade bands of DP, MPC, the learned band and Whalley–Wilmott" loading="lazy"><span class="cap"><span class="figno">Fig. 1</span> Where to stop trading · <code>bands.png</code></span></a>
+    <a href="figures/risk_vs_cost.png"><img src="figures/risk_vs_cost.png" alt="Gap to the optimal risk across trading costs" loading="lazy"><span class="cap"><span class="figno">Fig. 2</span> Gap to the optimum across costs · <code>risk_vs_cost.png</code></span></a>
+    <a href="figures/real_data.png"><img src="figures/real_data.png" alt="Gain over daily delta on SPY, KO, JNJ and AAPL" loading="lazy"><span class="cap"><span class="figno">Fig. 3</span> Four real stocks, 2019–2025 · <code>real_data.png</code></span></a>
+    <a href="figures/gradient_estimators.png"><img src="figures/gradient_estimators.png" alt="Pathwise vs score-function gradient error and learning curves" loading="lazy"><span class="cap"><span class="figno">Fig. 4</span> Pathwise vs score-function gradients · <code>gradient_estimators.png</code></span></a>
+  </div>
+</section>
+
+<section aria-labelledby="h-refs">
+  <div class="prose">
+    <h2 id="h-refs">References</h2>
+    <ol class="byline">
+      <li>A. E. Whalley, P. Wilmott, “An asymptotic analysis of an optimal hedging model for option pricing with transaction costs,” <em>Mathematical Finance</em> 7 (1997).</li>
+      <li>S. D. Hodges, A. Neuberger, “Optimal replication of contingent claims under transaction costs,” <em>Review of Futures Markets</em> 8 (1989).</li>
+      <li>A. Bemporad, L. Bellucci, T. Gabbriellini, “Dynamic option hedging via stochastic model predictive control based on scenario simulation,” <em>Quantitative Finance</em> 14 (2014), extended to transaction costs in <em>International Journal of Robust and Nonlinear Control</em> (2017).</li>
+      <li>J. A. Primbs, “Dynamic hedging of basket options under proportional transaction costs using receding horizon control,” <em>International Journal of Control</em> 82 (2009).</li>
+      <li>S. Imaki, K. Imajo, K. Ito, K. Minami, K. Nakagawa, “No-transaction band network,” arXiv:2103.01775 (2021).</li>
+      <li>H. Buehler, L. Gonon, J. Teichmann, B. Wood, “Deep hedging,” <em>Quantitative Finance</em> 19 (2019).</li>
+      <li>M. Kamal, E. Derman, “When you cannot hedge continuously,” Goldman Sachs Quantitative Strategies (1999).</li>
+      <li>L. Glosten, R. Jagannathan, D. Runkle, “On the relation between the expected value and the volatility of the nominal excess return on stocks,” <em>Journal of Finance</em> 48 (1993).</li>
+      <li>P.-L. Bacon, <a href="https://pierrelucbacon.com/rlbook/"><em>Building Up RL</em></a>.</li>
+    </ol>
   </div>
 </section>
 
@@ -405,9 +566,17 @@ uv run make_site.py                                       # this page's data (ca
   };
   // real-data labels -> the method they belong to
   const RW = { delta_daily: "delta", ww: "ww", dp: "dp_real", mpc_band: "mpc", deep_band: "learned", deep_mlp: "mlp", deep_band_garch: "learned_garch" };
+  // a point estimate's marker: filled, or hollow (an interval that includes zero); diamonds tell a variant apart
+  const mark = (svg, x, y, cls, o = {}) => {
+    const r = o.r || 4.5, a = o.open ? { class: "mk open", style: `stroke: var(--s-${cls})` } : { class: "mk f-" + cls };
+    return o.shape === "diamond"
+      ? el("path", { d: `M${x},${y - r * 1.3}L${x + r * 1.3},${y}L${x},${y + r * 1.3}L${x - r * 1.3},${y}Z`, ...a }, svg)
+      : el("circle", { cx: x, cy: y, r, ...a }, svg);
+  };
   const keySvg = (cls, opts = {}) => {
     const s = el("svg", { width: 22, height: 10, viewBox: "0 0 22 10", "aria-hidden": "true" });
-    if (opts.area) el("rect", { x: 0, y: 1, width: 22, height: 8, rx: 2, class: "area-dp" }, s);
+    if (opts.marker) { el("line", { x1: 2, x2: 20, y1: 5, y2: 5, class: "whisker c-" + cls }, s); mark(s, 11, 5, cls, { r: 3.4, shape: opts.shape }); }
+    else if (opts.area) el("rect", { x: 0, y: 1, width: 22, height: 8, rx: 2, class: "area-dp" }, s);
     else el("line", { x1: 1, x2: 21, y1: 5, y2: 5, class: "line c-" + cls + (opts.dash ? " dash" : "") }, s);
     return s;
   };
@@ -419,7 +588,7 @@ uv run make_site.py                                       # this page's data (ca
 
   function frame(host, o) {
     host.replaceChildren();
-    const W = Math.max(280, host.clientWidth), H = o.height;
+    const W = Math.max(o.minW || 280, host.clientWidth), H = o.height;
     const m = Object.assign({ t: 10, r: 14, b: 40, l: 52 }, o.margin || {});
     const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": o.aria || "" }, host);
     const x0 = m.l, x1 = W - m.r, y0 = H - m.b, y1 = m.t;
@@ -476,21 +645,23 @@ uv run make_site.py                                       # this page's data (ca
   const G = D.gbm, R = D.real;
   const state = { cost: "10", left: 10, path: 2, asset: 0, ep: 0, noise: 0.01 };
   const costOpts = G.costs.map((c) => ({ value: String(c), label: c + " bps" }));
-  let setCost1, setCost2;
-  const pickCost = (c) => { state.cost = c; setCost1(c); setCost2(c); renderBands(); renderLoop(); };
-  setCost1 = segmented($("#cost"), costOpts, state.cost, pickCost);
-  setCost2 = segmented($("#cost2"), costOpts, state.cost, pickCost);
+  const DEFAULTS = { ...state };
+  const costSetters = [];
+  const pickCost = (c) => { state.cost = c; costSetters.forEach((f) => f(c)); renderBands(); renderGap(); renderLoop(); };
+  for (const id of ["#cost", "#cost2", "#cost3"]) costSetters.push(segmented($(id), costOpts, state.cost, pickCost));
 
   /* ---------- headline numbers ---------- */
   const r10 = G.risk["10"];
   const pct = (k) => ((r10[k].entropic - r10.dp.entropic) / r10.dp.entropic * 100).toFixed(1) + "%";
   const closed = (k) => Math.round((1 - (r10[k].entropic - r10.dp.entropic) / (r10.delta.entropic - r10.dp.entropic)) * 100) + "%";
   const binds = { gapPct: pct("learned"), mpcPct: pct("mpc"), learnedClosed: closed("learned"), mpcClosed: closed("mpc"),
+    wwClosed: closed("ww").replace("-", "−"), nTest: G.n_test.toLocaleString("en"),
     realN: String(Math.round(R.reduce((a, r) => a + r.n_test, 0) / R.length)) };
-  const e01 = D.gradients.errors.filter((r) => r.noise === 0.01 && r.batch === 1024);
-  if (e01.length === 2) {
-    const ratio = e01.find((r) => r.estimator === "score").rel_error / e01.find((r) => r.estimator === "pathwise").rel_error;
-    binds.gradRatio = Math.round(ratio); binds.gradRatio2 = String(Math.round(ratio * ratio / 10) * 10);
+  for (const [noise, sfx] of [[0.01, ""], [0.05, "B"]]) {   // score vs pathwise error at a batch of 1,024
+    const e = D.gradients.errors.filter((r) => r.noise === noise && r.batch === 1024);
+    if (e.length !== 2) continue;
+    const ratio = e.find((r) => r.estimator === "score").rel_error / e.find((r) => r.estimator === "pathwise").rel_error;
+    binds["gradRatio" + sfx] = String(Math.round(ratio)); binds["gradRatio2" + sfx] = String(Math.round(ratio * ratio / 10) * 10);
   }
   document.querySelectorAll("[data-bind]").forEach((n) => { if (binds[n.dataset.bind] !== undefined) n.textContent = binds[n.dataset.bind]; });
 
@@ -555,8 +726,33 @@ uv run make_site.py                                       # this page's data (ca
     $("#risk-note").textContent = `Entropic risk (a = 1, lower is better) on ${G.n_test.toLocaleString("en")} unseen paths. The DP's exact value is ${G.dp_value[state.cost].toFixed(4)}; the simulated value differs by sampling noise. Trades and cost ($ per $100 of stock) are per option.`;
   }
 
+  /* ---------- gap to the optimum across costs (Fig. 2) ---------- */
+  const gapKeys = ["mpc", "learned", "delta", "ww"];
+  legend($("#gap-legend"), gapKeys.map((k) => ({ ...WHO[k], marker: true })));
+  // gain = -(extra risk over DP), so the gap's interval is [-gain_hi, -gain_lo]
+  const gapOf = (c, k) => { const r = G.risk[String(c)][k]; return { v: -r.gain, lo: -r.gain_hi, hi: -r.gain_lo }; };
+  function renderGap() {
+    const host = $("#gap-plot"), C = G.costs;
+    const pts = C.flatMap((c) => gapKeys.map((k) => gapOf(c, k)));
+    const lo = Math.min(...pts.map((g) => g.lo)) / 1.5, hi = Math.max(...pts.map((g) => g.hi)) * 1.5;
+    const ticks = [1e-4, 3e-4, 1e-3, 3e-3, 0.01, 0.03, 0.1, 0.3].filter((t) => t >= lo && t <= hi);
+    const f = frame(host, { height: 330, ylog: true, x: [-0.5, C.length - 0.5], y: [lo, hi], xTicks: C.map((_, i) => i), xFmt: (i) => C[i] + " bps",
+      yTicks: ticks, yFmt: (t) => String(t), xLabel: "trading cost", yLabel: "extra risk over the optimum", margin: { l: 58 },
+      aria: "Extra entropic risk over the optimal policy, by method and trading cost, with 95% intervals" });
+    const i0 = C.map(String).indexOf(state.cost), half = (f.sx(1) - f.sx(0)) / 2;
+    f.svg.insertBefore(el("rect", { x: f.sx(i0) - half, y: f.y1, width: 2 * half, height: f.y0 - f.y1, class: "colhl" }), f.svg.firstChild);
+    const dx = Math.min(10, half / 3);
+    C.forEach((c, i) => gapKeys.forEach((k, j) => {
+      const g = gapOf(c, k), x = f.sx(i) + (j - 1.5) * dx, cls = WHO[k].cls;
+      el("line", { x1: x, x2: x, y1: f.sy(g.lo), y2: f.sy(g.hi), class: "whisker c-" + cls }, f.svg);
+      mark(f.svg, x, f.sy(g.v), cls);
+    }));
+    hover(host, f, (px) => { const i = Math.max(0, Math.min(C.length - 1, Math.round(f.sx.inv(px)))); return { i, x: f.sx(i), title: `${C[i]} bps · extra risk over DP (95% CI)` }; },
+      (p) => gapKeys.map((k) => { const g = gapOf(C[p.i], k); return { ...WHO[k], value: `${g.v.toFixed(4)} [${g.lo.toFixed(4)}, ${g.hi.toFixed(4)}]` }; }));
+  }
+
   /* ---------- closed loop ---------- */
-  segmented($("#path"), G.examples.map((e, i) => ({ value: i, label: e.name.replace(/ \(.*\)/, "") })), state.path, (v) => { state.path = v; renderLoop(); });
+  const setPath = segmented($("#path"), G.examples.map((e, i) => ({ value: i, label: e.name.replace(/ \(.*\)/, "") })), state.path, (v) => { state.path = v; renderLoop(); });
   const loopKeys = ["delta", "ww", "dp", "mpc", "learned"];
   legend($("#loop-legend"), loopKeys.map((k) => WHO[k]));
 
@@ -628,7 +824,44 @@ uv run make_site.py                                       # this page's data (ca
       }
     }
   })();
-  segmented($("#asset"), R.map((r, i) => ({ value: i, label: r.ticker })), state.asset, (v) => { state.asset = v; state.ep = 0; fillEpisodes(); renderReal(); });
+
+  /* ---------- forest plot: gain over daily delta per stock (Fig. 3) ---------- */
+  const forestRows = [
+    { lab: "dp", key: "dp_real", short: "DP" }, { lab: "mpc_band", key: "mpc", short: "MPC" },
+    { lab: "deep_band", key: "learned", short: "Band" }, { lab: "deep_band_garch", key: "learned_garch", short: "Band·G", shape: "diamond" },
+    { lab: "deep_mlp", key: "mlp", short: "MLP" }, { lab: "ww", key: "ww", short: "W–W" },
+  ];
+  legend($("#forest-legend"), forestRows.map((r) => ({ ...WHO[r.key], name: `${r.short}: ${WHO[r.key].name}`, marker: true, shape: r.shape })));
+  function renderForest() {
+    const host = $("#forest"); host.replaceChildren();
+    const rows = R.flatMap((A) => forestRows.map((fr) => A.summary.find((x) => x.label === fr.lab)));
+    let lo = Math.min(0, ...rows.map((r) => r.gain_lo)), hi = Math.max(0, ...rows.map((r) => r.gain_hi));
+    const step = [0.05, 0.1, 0.2, 0.25, 0.5, 1].find((s) => (hi - lo) / s <= 5);
+    lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+    const ticks = []; for (let t = lo; t <= hi + 1e-9; t += step) ticks.push(+t.toFixed(2));
+    // create every panel before drawing any, so each is measured at its final grid width
+    const plots = R.map((A) => {
+      const panel = h("div", { class: "panel" }, host), title = h("h4", {}, panel, A.ticker + " ");
+      h("span", {}, title, `${A.n_test} options`);
+      return h("div", { class: "plot" }, panel);
+    });
+    R.forEach((A, a) => {
+      const plot = plots[a], n = forestRows.length;
+      const f = frame(plot, { height: 34 + 24 * n, x: [lo, hi], y: [n, 0], xTicks: ticks, yTicks: [], xFmt: (t) => t === 0 ? "0" : sgn(t, (String(step).split(".")[1] || "").length),
+        xLabel: "gain over daily delta ($)", minW: 180, margin: { t: 4, l: 50, r: 10, b: 34 }, aria: `${A.ticker}: certainty-equivalent gain over daily delta with 95% intervals` });
+      for (const t of ticks) el("line", { x1: f.sx(t), x2: f.sx(t), y1: f.y1, y2: f.y0, class: t === 0 ? "zero" : "grid" }, f.svg);
+      forestRows.forEach((fr, i) => {
+        const r = A.summary.find((x) => x.label === fr.lab), y = f.sy(i + 0.5), cls = WHO[fr.key].cls, sig = r.gain_lo > 0 || r.gain_hi < 0;
+        el("text", { x: f.x0 - 8, y: y + 4, "text-anchor": "end", class: "tick" }, f.svg).textContent = fr.short;
+        const g = el("g", {}, f.svg);
+        el("title", {}, g).textContent = `${WHO[fr.key].name}: ${sgn(r.gain, 3)} [${sgn(r.gain_lo, 3)}, ${sgn(r.gain_hi, 3)}]`;
+        el("line", { x1: f.sx(r.gain_lo), x2: f.sx(r.gain_hi), y1: y, y2: y, class: "whisker c-" + cls }, g);
+        mark(g, f.sx(r.gain), y, cls, { open: !sig, shape: fr.shape });
+      });
+    });
+  }
+
+  const setAsset = segmented($("#asset"), R.map((r, i) => ({ value: i, label: r.ticker })), state.asset, (v) => { state.asset = v; state.ep = 0; fillEpisodes(); renderReal(); });
   const sel = $("#real-ep");
   sel.addEventListener("change", () => { state.ep = +sel.value; renderReplay(); });
   function fillEpisodes() {
@@ -671,7 +904,7 @@ uv run make_site.py                                       # this page's data (ca
 
   /* ---------- gradients ---------- */
   const noises = [...new Set(D.gradients.errors.map((r) => r.noise))];
-  segmented($("#noise"), noises.map((n) => ({ value: n, label: n + " shares" })), state.noise, (v) => { state.noise = v; renderGrad(); });
+  const setNoise = segmented($("#noise"), noises.map((n) => ({ value: n, label: n + " shares" })), state.noise, (v) => { state.noise = v; renderGrad(); });
   legend($("#grad-legend"), [WHO.pathwise, WHO.score]);
   function renderGrad() {
     const rows = D.gradients.errors.filter((r) => r.noise === state.noise);
@@ -711,7 +944,7 @@ uv run make_site.py                                       # this page's data (ca
     const c = G.checks, host = $("#checks");
     const card = (title, html) => { const d = h("div", { class: "check" }, host); h("h3", {}, d, title); const p = h("p", {}, d); p.innerHTML = html; };
     const ref = c.dp_refinement, g = c.gap_to_dp, gp = (k) => `<span class="num">${sgn(g[k].gap, 4)}</span> (${sgn(g[k].lo, 4)} to ${sgn(g[k].hi, 4)})`;
-    card("A published result, reproduced", `Zero-cost daily delta hedging error: predicted std √(π/4)·vega·σ/√N = <span class="num">${c.kamal_derman.predicted.toFixed(3)}</span> (Kamal &amp; Derman, 1999); observed <span class="num">${c.kamal_derman.observed.toFixed(3)}</span> on ${G.n_test.toLocaleString("en")} paths.`);
+    card("A published result, reproduced", `Zero-cost daily delta hedging error: predicted std √(π/4)·vega·σ/√N = <span class="num">${c.kamal_derman.predicted.toFixed(3)}</span> (Kamal &amp; Derman [7]); observed <span class="num">${c.kamal_derman.observed.toFixed(3)}</span> on ${G.n_test.toLocaleString("en")} paths.`);
     card("The DP converges", `Optimal risk at 10 bps as both grid steps halve (${ref.map((r) => `${r[0]}×${r[1]}`).join(", ")}): <span class="num">${ref.map((r) => r[2].toFixed(4)).join(" → ")}</span>. A brute-force check confirms that “clip to the band” is the best action from every grid position.`);
     card("Simulation agrees with the DP", `Exact DP value <span class="num">${c.dp_mc.value.toFixed(4)}</span>; simulating its policy on unseen paths gives <span class="num">${c.dp_mc.mc.toFixed(4)}</span> (95% CI ${c.dp_mc.lo.toFixed(4)} to ${c.dp_mc.hi.toFixed(4)}).`);
     card("Gap to the optimum", `Paired bootstrap at 10 bps, extra entropic risk over DP: MPC ${gp("mpc")}, learned band ${gp("learned")}, daily delta ${gp("delta")}, Whalley–Wilmott ${gp("ww")}.`);
@@ -719,11 +952,40 @@ uv run make_site.py                                       # this page's data (ca
     card("Limiting cases", `No costs: every band collapses to delta, and Whalley–Wilmott equals the daily delta hedge exactly. More costs widen the DP band; more risk aversion narrows it. Requests outside the position limits are clipped and counted (none from any policy shown).`);
   })();
 
-  const all = () => { renderBands(); renderLoop(); renderReal(); renderGrad(); };
+  const all = () => { renderBands(); renderGap(); renderLoop(); renderForest(); renderReal(); renderGrad(); };
   all();
   let w = document.body.clientWidth;
   new ResizeObserver(() => { if (document.body.clientWidth !== w) { w = document.body.clientWidth; all(); } }).observe(document.body);
+
+  /* ---------- print: the default state the captions describe, with every detail open ---------- */
+  let beforePrint = null;
+  const applyState = (s) => {
+    Object.assign(state, s);
+    costSetters.forEach((f) => f(state.cost)); setPath(state.path); setAsset(state.asset); setNoise(state.noise);
+    leftInput.value = state.left; $("#left-out").textContent = state.left + (state.left === 1 ? " day" : " days");
+    fillEpisodes(); sel.value = String(state.ep);
+    all();
+  };
+  addEventListener("beforeprint", () => {
+    beforePrint = { ...state };
+    document.querySelectorAll("details").forEach((d) => { d.dataset.wasOpen = d.open; d.open = true; });
+    applyState(DEFAULTS);
+  });
+  addEventListener("afterprint", () => {
+    document.querySelectorAll("details").forEach((d) => { d.open = d.dataset.wasOpen === "true"; });
+    if (beforePrint) applyState(beforePrint);
+  });
 })();
+</script>
+<script>
+// Typeset the numbered equations once KaTeX (deferred) has loaded; without it, the Unicode fallback stays.
+document.addEventListener("DOMContentLoaded", () => {
+  if (!window.katex) return;
+  document.querySelectorAll(".tex[data-tex]").forEach((n) => {
+    try { katex.render(n.dataset.tex, n, { displayMode: true, throwOnError: true }); } catch (e) { /* keep the fallback */ }
+  });
+});
+document.getElementById("print").addEventListener("click", () => window.print());
 </script>
 </body>
 </html>
