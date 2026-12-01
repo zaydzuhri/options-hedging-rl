@@ -92,7 +92,12 @@
     const fresh = () => { seed = (seed * 7919 + 13) % 1000003; S = path(rng(seed)); dl = deltas(S); r = run(S, dl, "band", W, 0.001, true); };
     fresh();
     const draw = () => {
-      const f = plot($("#live-plot"), { h: 300, x: [0, N], y: [0, 1], xt: [0, 5, 10, 15, 21], yt: [0, 0.25, 0.5, 0.75, 1], xl: "Trading day", yl: "Shares", aria: "Animated month: delta moves daily; the shares held change only when delta leaves the band." });
+      const lo = Math.min(...S, K), hi = Math.max(...S, K), pad = (hi - lo) * 0.12 + 0.3;
+      const g = plot($("#live-spot"), { h: 130, x: [0, N], y: [lo - pad, hi + pad], xt: [0, 5, 10, 15, 21], yt: ticks(lo - pad, hi + pad, 3), yf: (v) => "$" + v, aria: "Animated month: the stock price, one day at a time." });
+      svg("line", { x1: g.x0, x2: g.x1, y1: g.sy(K), y2: g.sy(K), class: "ref" }, g.s); svg("text", { x: g.x1, y: g.sy(K) - 5, "text-anchor": "end", class: "nt" }, g.s, "strike");
+      svg("path", { d: P(S.slice(0, day + 1).map((v, t) => [g.sx(t), g.sy(v)])), class: "ln", stroke: "var(--ink)" }, g.s);
+      svg("circle", { cx: g.sx(day), cy: g.sy(S[day]), r: 4, fill: "var(--ink)", stroke: "#fff", "stroke-width": 1.5 }, g.s);
+      const f = plot($("#live-plot"), { h: 220, x: [0, N], y: [0, 1], xt: [0, 5, 10, 15, 21], yt: [0, 0.25, 0.5, 0.75, 1], xl: "Trading day", aria: "Animated month: delta moves daily; the shares held change only when delta leaves the band." });
       bandArea(f, dl, W, day);
       if (day) { svg("path", { d: stairs(dl.slice(0, day), f.sx, f.sy), class: "ln", stroke: "var(--delta)", "stroke-dasharray": "5 4", "stroke-width": 1.6 }, f.s);
         svg("path", { d: stairs(r.pos.slice(0, day), f.sx, f.sy), class: "ln", stroke: "var(--mpc)", "stroke-width": 2.6 }, f.s); tradeDots(f, r.pos.slice(0, day), "var(--mpc)"); }

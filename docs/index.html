@@ -258,9 +258,12 @@ footer .wrap { padding-block: 28px 40px; display: flex; flex-wrap: wrap; justify
     </div>
     <div class="live">
       <div class="top"><b>Live simulation</b><span id="live-day" class="num">day 0 of 21</span></div>
+      <p class="ttl">Stock price</p>
+      <div class="plot" id="live-spot"></div>
+      <p class="ttl">Shares held <span>· dashed gray is delta</span></p>
       <div class="plot" id="live-plot"></div>
       <ul class="legend"><li><i class="dash" style="--c: var(--delta)"></i>Ideal hedge (delta)</li><li><i class="area" style="--c: var(--mpc)"></i>No-trade band</li><li><i style="--c: var(--mpc)"></i>Shares we hold</li><li><i class="dot" style="--c: var(--mpc)"></i>A trade</li></ul>
-      <p>One random month. The ideal hedge moves every day; we trade only when it leaves the band. <span class="num" id="live-count"></span></p>
+      <p>One random month. As the price moves, the ideal hedge moves with it every day; we trade only when it leaves the band. <span class="num" id="live-count"></span></p>
     </div>
   </div>
 </header>
