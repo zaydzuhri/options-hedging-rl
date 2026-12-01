@@ -58,18 +58,24 @@ One episode is a finite-horizon stochastic control problem with N steps (N = `ma
 
 **Why the options are synthetic:** Yahoo has no historical option prices, only real stock (and VIX) prices. So at each start date we *pretend* to sell an option priced by Black-Scholes using a volatility estimate (`vol` in the config), then let the **real** price path play out. When the estimate is wrong (it always is, somewhat), delta hedging is imperfect, and that's where a learned policy could do better. With `"vol": {"type": "implied"}` the estimate is the one the market actually used for that stock on that day, so the premium is close to what you'd really have been paid (minus the bid/ask spread; `option.vol_markup` can add one).
 
+**Where the data comes from.** The repo holds no market data: the first run of a real-data config downloads it and caches it in `data_cache/` (not committed). Prices and VIX are Yahoo Finance daily closes, adjusted for splits and dividends (`yfinance`, `auto_adjust=True`), over the fixed date ranges in each config (KO, JNJ, AAPL 1990–2025; SPY and VIX 2005–2025). Implied vols (only `aapl_implied`, `aapl_costs` and `aapl_mpc_feedback` use them) come from the DoltHub database `post-no-preference/options`, which has no end date, so they can grow. Each episode is rescaled to start at $100, so results depend only on daily returns, which Yahoo's later dividend adjustments don't change. On 2026-11-28 a fresh download of KO and SPY matched the data behind our results: same days, same prices, daily returns within 3e-6 (CSV rounding). If Yahoo ever corrects past prices, results can shift slightly.
+
 ## Config reference
 ```jsonc
 {
   "name": "spy_vix",                       // results folder name
   "data": {"source": "yahoo", "ticker": "SPY", "start": "2005-01-01", "end": "2025-12-31", "interval": "1d"},
   //   or {"source": "gbm", "n_steps": 50000, "sigma": 0.2, "mu": 0.05, "seed": 0}   (simulated Black-Scholes world)
-  //   or {"source": "gjr_garch", "n_paths": 1310720, "mu": ..., "omega": ..., "alpha": ..., "gamma": ..., "beta": ..., "h0": ..., "seed": 0}
-  //      independent simulated paths with moving volatility, one episode each (needs a constant vol);
+  //   or {"source": "gjr_garch", "n_steps": 500000, "mu": ..., "omega": ..., "alpha": ..., "gamma": ..., "beta": ..., "seed": 0}
+  //      one long simulated path with moving volatility (per-step parameters), used like "gbm"; pair it with
+  //      "vol": {"type": "true"} (see configs/gjr_garch_bench.json)
+  //   or {"source": "gjr_garch", "n_paths": 1310720, ..., "h0": ..., "seed": 0}
+  //      independent simulated paths starting at variance h0, one episode each (needs a constant vol);
   //      see configs/paper_gjr_garch.json, the setting of Neagu et al. 2025 (arXiv:2504.05521)
   "vol": {"type": "ticker", "ticker": "^VIX", "scale": 0.01},   // vol used to price the option + compute delta
   //   or {"type": "realized", "window": 21}   trailing realized vol
   //   or {"type": "constant", "value": 0.2}
+  //   or {"type": "true"}   a simulated gjr_garch path's own conditional vol (the seller knows today's true vol)
   //   or {"type": "implied", "symbol": "AAPL", "max_stale_days": 7}   the market's real ~30-day at-the-money
   //      implied vol for that stock, from DoltHub (free, US stocks, 2019-02 onward; see configs/aapl_implied.json).
   //      Gaps up to max_stale_days are filled with the last value; options overlapping longer gaps are skipped.

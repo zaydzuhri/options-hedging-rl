@@ -43,8 +43,9 @@ LOG_M = np.round(np.linspace(-0.12, 0.12, 49), 4)
 ASSETS = [("spy", "SPY", "VIX"), ("ko", "KO", "21-day realized vol"), ("jnj", "JNJ", "21-day realized vol"),
           ("aapl", "AAPL", "21-day realized vol")]
 SHOWN = ["delta_daily", "ww", "dp", "mpc_band", "deep_band"]           # policies drawn in the real-data replays
-COLOR = {"mpc": SLOTS[0], "dp": SLOTS[1], "learned": SLOTS[2], "ww": SLOTS[3], "mlp": SLOTS[4], "delta": INK}
-NAME = {"delta": "daily delta", "ww": "Whalley-Wilmott", "dp": "DP (optimal)", "mpc": "MPC band", "learned": "learned band"}
+COLOR = {"mpc": SLOTS[0], "open": SLOTS[0], "dp": SLOTS[1], "learned": SLOTS[2], "ww": SLOTS[3], "mlp": SLOTS[4], "delta": INK}
+NAME = {"delta": "daily delta", "ww": "Whalley-Wilmott", "dp": "DP (optimal)", "mpc": "MPC band", "open": "MPC, open-loop plan",
+        "learned": "learned band"}
 REAL = {"delta_daily": ("delta", "daily delta"), "ww": ("ww", "Whalley-Wilmott"), "dp": ("dp", "DP (Black-Scholes model)"),
         "mpc_band": ("mpc", "MPC band"), "deep_band": ("learned", "learned band"), "deep_mlp": ("mlp", "learned MLP"),
         "deep_band_garch": ("learned", "learned band, GARCH-trained")}
@@ -220,7 +221,7 @@ def gbm_world(workers):
         learned = copy.deepcopy(by_label["deep_band"])
         learned["params"]["model"] = f"models/site/c{c}/deep_band.pt"
         entries = {"delta": by_label["delta_daily"], "ww": by_label["ww"], "dp": by_label["dp"],
-                   "mpc": by_label["mpc_band"], "learned": learned}
+                   "open": by_label["mpc_open"], "mpc": by_label["mpc_band"], "learned": learned}
         parity = max(parity, ensure_trained(cfg, [learned]))
         eps = pd.concat([evaluate(cfg, e, workers).assign(strategy=k) for k, e in entries.items()])
         run = run_from({**cfg, "strategies": [{"name": k, "label": k} for k in entries], "eval": {"risk_aversion": 1.0}}, eps)

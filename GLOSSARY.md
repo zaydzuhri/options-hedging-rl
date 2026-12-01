@@ -342,6 +342,25 @@ Read it top to bottom; later terms build on earlier ones. Section 8 is a fully w
 - **Intuition:** A smooth risk measure that cares about the whole distribution, more and more about bad outcomes as `a` grows. It is the objective the Whalley-Wilmott band is optimal for.
 - **In the code:** `objective: {"type": "entropic", "risk_aversion": a}` in a `deep_hedge` strategy; `objective: "cara"` in `mpc`; what `dp` and `ww_band` minimize. The `ce` metric is minus it.
 
+### Certainty equivalent (`ce`)
+- **Technical:** `CE = −(1/a) · log E[exp(−a · P&L)]`, i.e. minus the entropic risk. It is the *sure* amount of money that an investor with exponential utility `u(x) = −exp(−a·x)` values the random P&L at: they are indifferent between receiving the random P&L and receiving CE for certain. In $ per option on $100 of stock, like the P&L. **Higher is better.** For small or roughly normal risks, `CE ≈ mean − (a/2) · variance`.
+- **Intuition:** "What is this gamble worth to me, as a sure thing?" A risk-averse person values a gamble at less than its average, and the discount grows with the spread. Example with `a = 1`: a coin flip that pays +1 or −1 has mean 0, but `CE = −log((e^−1 + e^1)/2) = −0.43`. You would accept a sure loss of up to 43 cents to avoid the flip. With `a = 0.1` the same flip is worth −0.05: you barely mind it.
+- **Reading the results:** a CE gap of +0.05 between two strategies means the investor would pay 5 cents per option (per $100 of stock) to use the better one. Because CE is in dollars, gaps can be compared across strategies and settings.
+- **Watch out (fat tails):** the exponential makes the worst episodes dominate. Exactly, with `n` episodes, `CE ≤ worst + log(n)/a`. With 20,476 episodes and `a = 1`, one episode at −30 forces `CE ≤ −30 + 9.9 = −20.1` however good the other 20,475 were. On real data and in the GJR-GARCH world this happens, so check `worst` next to `ce`.
+- **In the code:** `certainty_equivalent(pnl, risk_aversion)` in `backtest.py`; the `ce` column of `summary.csv` (added when `eval.risk_aversion` is set). Reference: Föllmer & Schied, *Stochastic Finance*, ch. 4 (the entropic risk measure).
+
+### Risk aversion (`a`, written `g` in some places)
+- **Technical:** The parameter `a > 0` of exponential utility, used by the entropic risk, CE, Whalley-Wilmott, DP and MPC. `a/2` is the price of one unit of P&L variance: `CE ≈ mean − (a/2)·variance`.
+- **Intuition:** How much you hate spread. With `a = 1` and P&L in $ per $100 of stock, a strategy whose P&L has a standard deviation of $1 (variance 1) loses about 50 cents of value for that spread. Larger `a` makes every method hedge more tightly and trade more.
+- **Scale matters:** P&L is per *one* option. Hedging N options multiplies every P&L by N, so `a = 1` per option is the same as risk aversion `1/N` on a book of N options. The per-option policy is the same either way.
+- **In the code:** `risk_aversion` in strategy params and in `eval`; `README.md` writes it `a`, `METHODS.md` writes it `g`.
+
+### RSQP (`rsqp`)
+- **Technical:** *Root semi-quadratic penalty*, `RSQP = sqrt( E[ max(−P&L, 0)² ] )`. Take each episode's loss (a profit counts as zero loss), square it, average over all episodes, take the square root. In $ per option on $100 of stock. **Lower is better.** It is the score of the RL paper we compare with (Neagu et al., 2025, arXiv:2504.05521).
+- **Intuition:** Like the standard deviation, but only the downside counts, and big losses count more than small ones (they are squared). Ending above zero is never penalized, however far above. Example: P&Ls of +2, −1, −3, +1 give losses 0, 1, 3, 0; squared 0, 1, 9, 0; mean 2.5; RSQP = √2.5 = 1.58. Turning the +2 into +5 leaves RSQP unchanged; turning the −3 into −2 lowers it to 1.12.
+- **Versus CE:** CE rewards profit and penalizes spread both ways; RSQP ignores profit entirely and only measures losses. So a strategy can win on one and lose on the other. In `METHODS.md` (Results, B), DP (which maximizes CE) holds extra shares to earn profit and gets the highest mean P&L but the worst RSQP.
+- **In the code:** `rsqp(pnl)` in `backtest.py`; the `rsqp` column of `summary.csv`. With `eval.n_splits = k` the episodes are cut into k consecutive "test sets", `rsqp` is the average over them and `rsqp_sd` their spread (the paper's protocol). MPC can also minimize it (`objective: "rsqp"`).
+
 ### Train / validation / test split
 - **Technical:** Learned strategies train on the early part of the data (`split.test_start`), pick their checkpoint on its last 20% (validation), and everything is scored on the test period after it. Splits are chronological, never random, and episodes are cut separately on each side.
 - **Intuition:** Grading a strategy on the same years it learned from would be grading it on an exam it has already seen.
@@ -354,6 +373,26 @@ Read it top to bottom; later terms build on earlier ones. Section 8 is a fully w
 ### Trades / turnover (`mean_trades`, `turnover`)
 - **Technical:** `n_trades` = how many steps had a nonzero trade. `turnover` = total shares traded (sum of |trade|).
 - **Intuition:** How busy the strategy is; this drives transaction costs.
+
+### Violations (`violations`)
+- **Technical:** The average number of steps per episode where a strategy asked for a position outside the position limits, so the environment clipped it (see `market.position_limits`).
+- **Intuition:** How often the strategy bumped into the rule "hold between 0 and 1 share". The column only appears when it happened at least once.
+
+### Which way is better
+| column | better when | unit |
+|---|---|---|
+| `mean_pnl` | higher | $ per $100 of stock |
+| `std_pnl` | lower | $ |
+| `cvar_5%`, `worst` | higher (less negative) | $ |
+| `ce` | higher | $ |
+| entropic risk (= −`ce`) | lower | $ |
+| `rsqp` | lower | $ |
+| `mean_cost`, `mean_trades` | lower, if the risk is the same | $, trades |
+
+### Paired bootstrap; 95% interval; "gap"
+- **Technical:** Results tables show a strategy's **gap** to a baseline (its metric minus the baseline's) and a **95% interval** `[lo, hi]`. The interval comes from a *bootstrap* (Efron & Tibshirani, 1993): draw a new set of episodes of the same size by sampling the test episodes *with replacement*, recompute both metrics and their difference, repeat many times, and take the 2.5th and 97.5th percentiles of those differences. *Paired* means both strategies are scored on the same resampled episodes. On real data with overlapping episodes we resample *blocks* of consecutive episodes instead of single ones (a block bootstrap, Künsch 1989), because neighbouring episodes share price moves.
+- **Intuition:** "If we had seen a different month mix, how much would this difference move?" Pairing matters: in a calm month every strategy does well and in a crash every strategy does badly, and that shared luck cancels in the difference. What's left is how much the strategies themselves differ. If the interval excludes 0 (e.g. `+0.136 [+0.003, +0.255]`), the difference is unlikely to be an accident of which episodes we happened to test on; if it contains 0, we can't tell the two apart.
+- **In the code:** `plots.compare` (writes `comparison.csv`: `value`, `diff` = gap, `ci_lo`, `q25`, `q75`, `ci_hi`; the boxes in `metrics.png`), `plots.block_size`, and `make_site.metrics` for the website and README tables. The baseline is `eval.baseline` in the config.
 
 ---
 

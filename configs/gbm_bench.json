@@ -63,6 +63,17 @@
     },
     {
       "name": "mpc",
+      "label": "mpc_open",
+      "params": {
+        "horizon": 21,
+        "plan": "open",
+        "n_scenarios": 1024,
+        "objective": "cara",
+        "risk_aversion": 1.0
+      }
+    },
+    {
+      "name": "mpc",
       "label": "mpc_band",
       "params": {
         "horizon": 21,
