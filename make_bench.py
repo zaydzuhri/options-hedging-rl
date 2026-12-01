@@ -5,7 +5,8 @@ from collections import defaultdict
 root = sys.argv[1] if len(sys.argv) > 1 else "benchmarked_results"; out = sys.argv[2] if len(sys.argv) > 2 else "docs/bench.js"
 BENCH = [("gbm","Black–Scholes world","GBM σ = 20% · priced at 20%"),("spy","SPY","2019–2025 · priced at VIX"),
          ("ko","KO","2019–2025 · priced at 21-day realized vol"),("jnj","JNJ","2019–2025 · priced at 21-day realized vol"),
-         ("aapl","AAPL","2019–2025 · priced at 21-day realized vol")]
+         ("aapl","AAPL","2019–2025 · priced at 21-day realized vol"),("googl","GOOGL","2019–2025 · priced at 21-day realized vol"),
+         ("wmt","WMT","2019–2025 · priced at 21-day realized vol"),("pep","PEP","2019–2025 · priced at 21-day realized vol")]
 NAMES = {"delta_daily":"Daily delta","ww":"Whalley–Wilmott","dp":"Exact DP","mpc_band":"MPC band","deep_band":"Learned band",
          "deep_mlp":"Learned MLP","deep_band_garch":"Band · GARCH sim"}
 FAM = {"delta_daily":"delta","ww":"ww","dp":"dp","mpc_band":"mpc","deep_band":"learned","deep_mlp":"learned","deep_band_garch":"learned"}

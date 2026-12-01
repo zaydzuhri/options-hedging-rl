@@ -127,7 +127,7 @@
       svg("path", { d: P(pts), class: "ln", stroke: "var(--ink)", "stroke-width": 2.5 }, f.s);
       svg("line", { x1: f.sx(S), x2: f.sx(S), y1: f.sy(0), y2: f.sy(pnl), class: "ref" }, f.s);
       svg("circle", { cx: f.sx(S), cy: f.sy(pnl), r: 7, fill: "var(--ink)", stroke: "#fff", "stroke-width": 2 }, f.s);
-      $("#pay-pay").textContent = money(pay); $("#pay-prem").textContent = money(PREMIUM); $("#pay-pnl").textContent = signed(pnl);
+      $("#pay-pay").textContent = money(pay); $("#pay-prem").textContent = money(PREMIUM); $("#pay-pnl").textContent = signed(pnl); $("#pay-pnl").style.color = pnl > 0 ? "var(--good)" : pnl < 0 ? "var(--nn)" : "";
       $("#pay-text").textContent = pay === 0
         ? `The stock ends at ${money(S)}, at or below the strike. The promise expires worthless and we keep the whole ${money(PREMIUM)}. This is the best case.`
         : `The stock ends at ${money(S)}. We owe ${money(S)} − $100 = ${money(pay)} and we collected ${money(PREMIUM)}, so we end with ${signed(pnl)}. Every extra dollar in the stock costs us one more dollar.`;
