@@ -528,10 +528,11 @@ footer .wrap { padding-block: 28px 40px; display: flex; flex-wrap: wrap; justify
     </div>
 
     <h3 class="sub">All metrics</h3>
-    <p>Risk is the objective, but a hedger also watches the spread, the worst months and the running costs. Pick a metric and compare all five benchmarks side by side.</p>
+    <p>Risk is the objective, but a hedger also watches the spread, the worst months and the running costs. Pick one metric and compare every benchmark side by side, or pick one benchmark and see every metric.</p>
     <div class="stage">
       <div class="rail">
-        <div class="field"><span class="lab">Metric</span><div class="seg" id="bx-metric" style="flex-direction: column"></div></div>
+        <div class="field"><span class="lab">Compare</span><div class="seg" id="bx-by"></div></div>
+        <div class="field"><span class="lab" id="bx-lab">Metric</span><div class="seg" id="bx-metric" style="flex-direction: column"></div></div>
         <p class="cap">Dot: the metric for one policy. Box and whiskers: how much it would move with another test sample (50% and 95%). Vertical line: the reference policy (exact DP in the model world, daily delta on real stocks). Filled dot: the 95% interval misses the reference.</p>
       </div>
       <div class="viz"><div class="matrix" id="bx-panels"></div>
@@ -544,10 +545,11 @@ footer .wrap { padding-block: 28px 40px; display: flex; flex-wrap: wrap; justify
         <div class="field"><span class="lab">Stock</span><div class="seg" id="real-asset"></div></div>
         <div class="field"><label for="real-ep">Option sold on</label><select id="real-ep"></select></div>
         <div class="field"><span class="lab">Policies</span><div class="chips" id="real-show"></div></div>
+        <div class="field"><span class="lab">No-trade band of</span><div class="seg" id="real-band" style="flex-direction: column"></div></div>
         <div class="scroll"><table id="real-table"></table></div>
       </div>
-      <div class="viz"><p class="ttl">Stock price <span>· rescaled to $100 on the day the option is sold</span></p><div class="plot" id="real-spot"></div><p class="ttl">Shares held <span>· dashed gray is delta</span></p><div class="plot" id="real-pos"></div>
-        <p class="cap"><b>Fig. 6. One real option at a time.</b> The list starts with the five months where daily delta lost the most, then two typical months. The learned band carries a tilt from its training years: above delta on AAPL, below it on SPY.</p></div>
+      <div class="viz"><p class="ttl">Stock price <span>· rescaled to $100 on the day the option is sold</span></p><div class="plot" id="real-spot"></div><p class="ttl">Shares held <span>· dashed gray is delta; the shaded area is the selected policy's no-trade band</span></p><div class="plot" id="real-pos"></div>
+        <p class="cap"><b>Fig. 6. One real option at a time.</b> The list starts with the five months where daily delta lost the most, then two typical months. The learned band carries a tilt from its training years: above delta on AAPL, below it on SPY. A policy trades only when its shares would leave its band, and then only to the edge. MPC has no band to show because it re-plans from its own position every day; JNJ's learned band is missing because its network was not available to recompute it.</p></div>
     </div>
   </div>
 </section>

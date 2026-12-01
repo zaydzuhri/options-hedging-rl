@@ -301,6 +301,8 @@
         svg("line", { x1: f.x0, x2: f.x1, y1: f.sy(K), y2: f.sy(K), class: "ref" }, f.s); svg("text", { x: f.x1, y: f.sy(K) - 5, "text-anchor": "end", class: "nt" }, f.s, "strike");
         svg("path", { d: P(S.map((s, t) => [f.sx(t), f.sy(s)])), class: "ln", stroke: "var(--ink)" }, f.s);
         const g = plot($(ids.pos), { h: 320, x: [0, n], y: [0, 1], xt, yt: [0, 0.25, 0.5, 0.75, 1], xl: "Trading day", aria: "Shares held by each policy on each day of the month." });
+        if (d.band) { const top = [], bot = []; d.band.lo.forEach((lo, t) => { top.push([g.sx(t), g.sy(d.band.hi[t])], [g.sx(t + 1), g.sy(d.band.hi[t])]); bot.push([g.sx(t), g.sy(lo)], [g.sx(t + 1), g.sy(lo)]); });
+          svg("path", { d: P(top.concat(bot.reverse())) + "Z", fill: d.band.color, "fill-opacity": 0.16, stroke: d.band.color, "stroke-opacity": 0.35, "stroke-width": 1 }, g.s); }
         svg("path", { d: stairs(d.delta, g.sx, g.sy), class: "ln", stroke: "var(--delta)", "stroke-dasharray": "5 4", "stroke-width": 1.6 }, g.s);
         for (const k of d.keys) if (on.has(k) && k !== "delta") svg("path", { d: stairs(d.traces[k].position, g.sx, g.sy), class: "ln", stroke: COLOR[k], "stroke-width": k === "dp" ? 3.4 : 2, "stroke-opacity": k === "dp" ? 0.35 : 1, "stroke-dasharray": k === "ww" ? "7 5" : "" }, g.s);
         table($(ids.table), ["Policy", "P&L", "Costs", "Trades"], d.keys.map((k) => ({ key: k, hl: false, cells: [NAME[k], num(d.traces[k].pnl, 2), num(d.traces[k].cost, 3), String(d.traces[k].trades)] })));
@@ -312,13 +314,17 @@
       seg($("#rep-path"), G.examples.map((e, i) => ({ value: i, label: e.name })), st.i, (v) => { st.i = v; draw(); });
       seg($("#rep-cost"), costOpts, st.cost, (v) => { st.cost = v; draw(); });
       chips($("#rep-show"), keys.slice(1), on, draw); live(draw); }
-    { const st = { a: 0, e: 0 }, on = new Set(["dp", "mpc", "learned"]), sel = $("#real-ep");
-      const get = () => { const e = DATA.real[st.a].replays[st.e], traces = {}; for (const k in e.traces) traces[REAL[k]] = e.traces[k]; return { spot: e.spot, delta: e.delta, traces, keys: Object.keys(traces) }; };
+    { const st = { a: 0, e: 0, band: "dp" }, on = new Set(["dp", "mpc", "learned"]), sel = $("#real-ep"), RAW = { dp: "dp", learned: "deep_band", ww: "ww" };
+      const get = () => { const e = DATA.real[st.a].replays[st.e], traces = {}, b = (e.bands || {})[RAW[st.band]]; for (const k in e.traces) traces[REAL[k]] = e.traces[k];
+        return { spot: e.spot, delta: e.delta, traces, keys: Object.keys(traces), band: b && { lo: b.lo, hi: b.hi, color: COLOR[st.band] } }; };
+      // the policies whose band is stored for this stock (MPC has none: it re-plans from its own position every day)
+      const bandOpts = () => { const have = DATA.real[st.a].replays[0].bands || {}, ks = ["dp", "learned", "ww"].filter((k) => have[RAW[k]]); if (st.band !== "off" && !ks.includes(st.band)) st.band = ks[0] || "off";
+        seg($("#real-band"), [{ value: "off", label: "None" }, ...ks.map((k) => ({ value: k, label: NAME[k] }))], st.band, (v) => { st.band = v; draw(); }); };
       const draw = replay({ spot: "#real-spot", pos: "#real-pos", table: "#real-table" }, get, on);
       const fill = () => { sel.replaceChildren(); DATA.real[st.a].replays.forEach((e, i) => h("option", { value: i }, sel, `${e.start} · ${e.kind === "worst" ? "a bad month for daily delta" : "a typical month"}`)); st.e = 0; };
-      seg($("#real-asset"), DATA.real.map((r, i) => ({ value: i, label: r.ticker })), 0, (v) => { st.a = v; fill(); draw(); });
+      seg($("#real-asset"), DATA.real.map((r, i) => ({ value: i, label: r.ticker })), 0, (v) => { st.a = v; fill(); bandOpts(); draw(); });
       sel.addEventListener("change", () => { st.e = +sel.value; draw(); });
-      fill(); chips($("#real-show"), ["ww", "dp", "mpc", "learned"], on, draw); live(draw); }
+      fill(); bandOpts(); chips($("#real-show"), ["ww", "dp", "mpc", "learned"], on, draw); live(draw); }
 
     // ---- Fig. 4: gain over daily delta on four real stocks
     { const all = DATA.real.flatMap((r) => r.summary.filter((s) => s.label !== "delta_daily")), lo0 = Math.min(...all.map((s) => s.gain_lo)), hi0 = Math.max(...all.map((s) => s.gain_hi)), pad = (hi0 - lo0) * 0.05, lo = lo0 - pad, hi = hi0 + pad;
@@ -354,12 +360,19 @@
 
   // ---- Fig. 5: every metric on every benchmark
   if (BENCH.length && $("#bx-panels")) {
-    const metrics = BENCH[0].panels.map((p) => ({ value: p.key, label: p.title.replace(" ($)", "") })), host = $("#bx-panels");
-    const show = (key) => { host.replaceChildren();
-      for (const b of BENCH) { const p = b.panels.find((x) => x.key === key);
-        rowsPanel(host, { title: b.title.replace(" world", ""), hint: `${b.n.toLocaleString("en-US")} options · ${p.hint}`, base: p.base, ticks: p.ticks,
-          rows: p.rows.map((r) => { const k = REAL[r.s]; return { name: NAME[k], color: COLOR[k], v: r.v, dot: r.dot, wl: r.wl, ww: r.ww, bl: r.bl, bw: r.bw, med: r.med, open: !(r.sig || r.bw === 0), dia: k === "garch" }; }) }); } };
-    seg($("#bx-metric"), metrics, "ce", show); show("ce");
+    const ORDER = ["ce", "rsqp", "pnl", "mean_pnl", "std_pnl", "cvar", "mean_cost", "mean_trades"], host = $("#bx-panels"), name = (t) => t.replace(" ($)", "");
+    const metrics = ORDER.map((k) => ({ value: k, label: name(BENCH[0].panels.find((p) => p.key === k).title) }));
+    const tickers = BENCH.map((b) => ({ value: b.key, label: b.title.replace(" world", "") }));
+    const st = { by: "metric", metric: "ce", ticker: BENCH[0].key };
+    const panel = (p, title, hint) => rowsPanel(host, { title, hint, base: p.base, ticks: p.ticks,
+      rows: p.rows.map((r) => { const k = REAL[r.s]; return { name: NAME[k], color: COLOR[k], v: r.v, dot: r.dot, wl: r.wl, ww: r.ww, bl: r.bl, bw: r.bw, med: r.med, open: !(r.sig || r.bw === 0), dia: k === "garch" }; }) });
+    const show = () => { host.replaceChildren();
+      if (st.by === "metric") for (const b of BENCH) { const p = b.panels.find((x) => x.key === st.metric); panel(p, b.title.replace(" world", ""), `${b.n.toLocaleString("en-US")} options · ${p.hint}`); }
+      else { const b = BENCH.find((x) => x.key === st.ticker); for (const k of ORDER) { const p = b.panels.find((x) => x.key === k); panel(p, name(p.title), p.hint); } } };
+    const pick = () => { $("#bx-lab").textContent = st.by === "metric" ? "Metric" : "Benchmark";
+      seg($("#bx-metric"), st.by === "metric" ? metrics : tickers, st[st.by], (v) => { st[st.by] = v; show(); }); };
+    seg($("#bx-by"), [{ value: "metric", label: "One metric" }, { value: "ticker", label: "One benchmark" }], st.by, (v) => { st.by = v; pick(); show(); });
+    pick(); show();
   }
 
   // ---- equations and the chapter rail

@@ -4,6 +4,7 @@ Build the project website's data (docs/data.js) and the poster figures (docs/fig
     uv run train.py --config configs/gbm_bench.json --gradients   # the gradient study (if not run yet)
     uv run make_site.py [--workers 10]       # ~2.5 h the first time (MPC on 5 x 20,476 episodes); cached after
     uv run make_site.py --figures-only       # redraw docs/figures/ from docs/data.js
+    uv run make_site.py --replay-bands       # add the no-trade bands to the real-data replays already in docs/data.js
 
 Every number comes from the backtester (backtest.run_strategies). Per-strategy results are cached in
 results/site/cache/ by (world, strategy entry, model file), so a re-run only recomputes what changed, and
@@ -28,7 +29,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from backtest import load_episodes, load_market_data, make_env, run_episode, run_strategies, split_train_test
+from backtest import Episode, load_episodes, load_market_data, make_env, run_episode, run_strategies, split_train_test
 from plots import AXIS, GRID, INK, INK2, SLOTS, _style, compare, run_from
 from strategies import STRATEGIES
 from strategies.dp import h_grid, optimal_risk, solve_gbm
@@ -90,6 +91,62 @@ def trace(env, strategy, ep):
     h = env.history[:-1]                                     # drop the expiry row (sell-off)
     return dict(position=r4([x["position"] for x in h]), pnl=round(res["pnl"], 4), cost=round(res["cost"], 4),
                 trades=res["n_trades"])
+
+
+def replay_bands(env, strategies, ep):
+    """The no-trade interval [lo, hi] of each band policy on every day of one episode: Whalley-Wilmott's formula,
+    the DP tables and the learned band. It depends on the market state, not on the shares held, so one walk
+    along the path gives all of them. MPC has no stored band (it re-plans from its own position every day)."""
+    (lim_lo, lim_hi), out = env.limits, {k: ([], []) for k in strategies}
+    for s in strategies.values():
+        s.reset()
+    obs, done = env.reset(ep), False
+    while not done:
+        for k, s in strategies.items():
+            if k == "ww":
+                half = (1.5 * math.exp(-obs.rate * obs.tau) * obs.cost_rate * obs.spot * obs.gamma**2
+                        / s.params.get("risk_aversion", 1.0)) ** (1 / 3)
+                lo, hi = obs.delta - half, obs.delta + half
+            elif k == "dp":
+                lo, hi = s._gbm_band(obs, obs.tau / obs.steps_left, obs.step + obs.steps_left)
+            else:
+                feats = torch.tensor([[math.log(obs.spot / obs.strike), math.sqrt(obs.tau), obs.vol, obs.delta]], dtype=DTYPE)
+                with torch.no_grad():
+                    lo, hi = (x.item() for x in s.policy.band(feats, torch.tensor([obs.delta], dtype=DTYPE)))
+            out[k][0].append(min(max(float(lo), lim_lo), lim_hi))
+            out[k][1].append(min(max(float(hi), lim_lo), lim_hi))
+        obs, _, done, _ = env.step(obs.delta)
+    return {k: dict(lo=r4(lo), hi=r4(hi)) for k, (lo, hi) in out.items()}
+
+
+def band_gap(bands, traces):
+    """Largest difference between a stored replay trace and the trace its band implies (clip the shares to it)."""
+    gap = 0.0
+    for k, b in bands.items():
+        pos = 0.0
+        for lo, hi, stored in zip(b["lo"], b["hi"], traces[k]["position"]):
+            pos = min(max(pos, lo), hi)
+            gap = max(gap, abs(pos - stored))
+    return gap
+
+
+def patch_replay_bands(data, tol=2e-3):
+    """Add `bands` to the replays already in docs/data.js, from the stored (rounded) paths. A learned band is
+    only added if its checkpoint exists here and reproduces the stored trades (a retrained network may not)."""
+    for r in data["real"]:
+        cfg = json.loads(Path(f"configs/{r['key']}_bench.json").read_text())
+        by, env = {s.get("label", s["name"]): s for s in cfg["strategies"]}, make_env(cfg)
+        strategies = {k: STRATEGIES[by[k]["name"]](**by[k].get("params", {})) for k in ("ww", "dp")}
+        if Path(by["deep_band"]["params"]["model"]).exists():
+            strategies["deep_band"] = STRATEGIES["deep_hedge"](**by["deep_band"]["params"])
+        for rep in r["replays"]:
+            ep = Episode(rep["start"], np.array(rep["spot"]), np.array(rep["vol"]) / 100)
+            bands = replay_bands(env, strategies, ep)
+            rep["bands"] = {k: b for k, b in bands.items() if band_gap({k: b}, rep["traces"]) < tol}
+        kept = sorted(set.intersection(*(set(rep["bands"]) for rep in r["replays"])))
+        for rep in r["replays"]:                                      # all of an asset's replays, or none
+            rep["bands"] = {k: rep["bands"][k] for k in kept}
+        print(f"[site] {r['ticker']}: bands for {', '.join(kept)}", flush=True)
 
 
 def metrics(run, base, n_boot=2000):
@@ -248,7 +305,7 @@ def real_world(key, ticker, pricing, workers):
         replays.append(dict(start=ep.start, kind="worst" if i in order[:5] else "typical", spot=r4(ep.spots),
                             vol=r4(ep.vols * 100), delta=r4([black_scholes(s, 100.0, (21 - t) / 252, v, cfg["market"]["rate"])[1]
                                                              for t, (s, v) in enumerate(zip(ep.spots[:-1], ep.vols[:-1]))]),
-                            traces=tr))
+                            traces=tr, bands=replay_bands(env, {k: strategies[k] for k in ("ww", "dp", "deep_band")}, ep)))
     print(f"[site] {ticker}: " + "  ".join(f"{lab} {r['gain']:+.3f}" for lab, r in rows.items()), flush=True)
     return dict(key=key, ticker=ticker, pricing=pricing, n_test=run["n"], block=block,
                 train_start=str(train_df.index[0].date()), test_start=str(test_df.index[0].date()),
@@ -350,8 +407,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--workers", type=int, default=10)
     parser.add_argument("--figures-only", action="store_true", help="redraw docs/figures/ from docs/data.js")
+    parser.add_argument("--replay-bands", action="store_true", help="add no-trade bands to the replays in docs/data.js")
     args = parser.parse_args()
     FIGS.mkdir(parents=True, exist_ok=True)
+    if args.replay_bands:
+        text = (DOCS / "data.js").read_text()
+        data = json.loads(text[text.index("{"):text.rindex("}") + 1])
+        patch_replay_bands(data)
+        (DOCS / "data.js").write_text("window.SITE_DATA = " + json.dumps(data, separators=(",", ":")) + ";\n")
+        print(f"[site] added replay bands to {DOCS / 'data.js'}")
+        return
     if args.figures_only:
         text = (DOCS / "data.js").read_text()
         data = json.loads(text[text.index("{"):text.rindex("}") + 1])
