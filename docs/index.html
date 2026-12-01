@@ -2,519 +2,609 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Plan or Learn the Hedge</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning to Hedge through Control and Deep Learning</title>
+<meta name="description" content="An interactive explanation of option hedging under transaction costs, solved by dynamic programming, model predictive control and deep hedging.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
 <style>
-/* Layout: one reading column (~68ch) for prose; figures break out to the full 1080px frame.
-   Color: chart chrome and series steps from the validated reference palette, in slot order (MPC, DP, learned,
-   Whalley-Wilmott, learned MLP; checked on adjacent pairs in both modes); one hue per method, everywhere.
-   Three hues are under 3:1 against the surface, so every series also has a text label (legends, tables). */
+/* An explorable explanation in nine chapters. Each chapter is a heading row and a full-width "stage":
+   controls and narration in a rail, the charts beside it. One color per method, everywhere. */
 :root {
-  --plane: #f9f9f7;
-  --surface: #fcfcfb;
-  --ink: #0b0b0b;
-  --ink-2: #52514e;
-  --muted: #6f6e69;
-  --grid: #e1e0d9;
-  --axis: #c3c2b7;
-  --ring: rgba(11, 11, 11, 0.10);
-  --wash: rgba(42, 120, 214, 0.08);
-  --accent: #2a78d6;
-  --s-mpc: #2a78d6;
-  --s-dp: #eb6834;
-  --s-learned: #1baf7a;
-  --s-ww: #eda100;
-  --s-mlp: #e87ba4;
-  --s-ref: #0b0b0b;
-  --f-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
-  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --step--1: 0.8125rem;
-  --step-0: 1rem;
-  --step-1: 1.25rem;
-  --step-2: 1.625rem;
-  --step-3: clamp(2rem, 1.4rem + 2.6vw, 3.1rem);
+  --bg: #ffffff; --panel: #f5f6f8; --ink: #0e1116; --ink2: #47505e; --mute: #6b7585; --line: #e3e6eb; --axis: #bfc5cf;
+  --dp: #0e1116; --mpc: #2563eb; --nn: #d9480f; --ww: #7c3aed; --delta: #6b7585; --mlp: #c2255c; --good: #15803d;
+  --tint: rgba(37, 99, 235, 0.10);
+  --serif: "Newsreader", Georgia, serif; --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --plane: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #a3a29b;
-    --grid: #2c2c2a; --axis: #4a4a46; --ring: rgba(255, 255, 255, 0.10); --wash: rgba(57, 135, 229, 0.12);
-    --accent: #3987e5; --s-mpc: #3987e5; --s-dp: #d95926; --s-learned: #199e70; --s-ww: #c98500;
-    --s-mlp: #d55181; --s-ref: #f0efec; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --plane: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #a3a29b;
-  --grid: #2c2c2a; --axis: #4a4a46; --ring: rgba(255, 255, 255, 0.10); --wash: rgba(57, 135, 229, 0.12);
-  --accent: #3987e5; --s-mpc: #3987e5; --s-dp: #d95926; --s-learned: #199e70; --s-ww: #c98500;
-  --s-mlp: #d55181; --s-ref: #f0efec; color-scheme: dark;
-}
-
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0;
-  background: var(--plane);
-  color: var(--ink);
-  font: 400 var(--step-0)/1.6 var(--f-body);
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 0;
-}
-img { max-width: 100%; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4, p, ul, ol, dl, figure, table, pre { margin: 0; }
+a { color: var(--mpc); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+:focus-visible { outline: 2px solid var(--mpc); outline-offset: 2px; border-radius: 4px; }
+.num, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 [hidden] { display: none !important; }
-main { max-width: 1080px; margin: 0 auto; padding-block: 48px 72px; display: grid; gap: 72px; }
-section { display: grid; gap: 20px; min-width: 0; }
-.prose { max-width: 68ch; display: grid; gap: 14px; }
-.prose p, .prose ul, .prose ol { margin: 0; }
-.prose ul, .prose ol { padding-left: 1.2em; display: grid; gap: 6px; }
 
-h1, h2, h3 { font-family: var(--f-display); font-weight: 600; text-wrap: balance; margin: 0; line-height: 1.12; }
-h1 { font-size: var(--step-3); letter-spacing: -0.01em; }
-h2 { font-size: var(--step-2); }
-h3 { font-size: var(--step-1); font-weight: 500; }
-.eyebrow { font: 500 var(--step--1)/1.3 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); margin: 0; }
-.lede { font-size: var(--step-1); line-height: 1.45; max-width: 60ch; margin: 0; }
-.byline { font-size: var(--step--1); color: var(--ink-2); margin: 0; }
-a { color: var(--accent); text-underline-offset: 2px; }
-a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
-code, .mono { font-family: var(--f-mono); font-size: 0.92em; }
-pre { margin: 0; overflow-x: auto; background: var(--surface); box-shadow: inset 0 0 0 1px var(--ring); border-radius: 6px; padding: 14px 16px; font: 0.875rem/1.55 var(--f-mono); }
-.num { font-variant-numeric: tabular-nums; }
-
-header.hero { display: grid; gap: 16px; }
-.claim { border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; max-width: 64ch; font-size: var(--step-1); line-height: 1.45; margin: 0; }
-
-/* title block: title, authors and links on the left, the QR code to this page on the right */
-.titleblock { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: start; }
-.titleblock > div { display: grid; gap: 12px; min-width: 0; }
-.authors { margin: 0; font-size: 1.0625rem; }
-.affil { margin: 0; font-size: var(--step--1); color: var(--ink-2); }
-.links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: 0.9375rem; }
-.links button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
-.qr { display: grid; gap: 6px; justify-items: center; font: 500 0.75rem/1.3 var(--f-mono); color: var(--ink-2); text-decoration: none; text-align: center; }
-.qr img { width: 112px; height: 112px; background: #fff; padding: 6px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--ring); }
-@media (max-width: 640px) { .titleblock { grid-template-columns: 1fr; } .qr { display: none; } }
-
-/* key results: the three numbers to read from across the room */
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.stat { background: var(--surface); box-shadow: inset 0 0 0 1px var(--ring); border-top: 4px solid var(--axis); border-radius: 6px; padding: 12px 16px 14px; display: grid; gap: 4px; align-content: start; min-width: 0; }
-.stat.mpc { border-top-color: var(--s-mpc); } .stat.learned { border-top-color: var(--s-learned); } .stat.ww { border-top-color: var(--s-ww); }
-.stat .k { font: 500 var(--step--1)/1.3 var(--f-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); }
-.stat .big { font: 600 clamp(2.25rem, 1.7rem + 2.2vw, 3.25rem)/1 var(--f-display); font-variant-numeric: tabular-nums; }
-.stat .v { font-size: 0.9375rem; line-height: 1.4; color: var(--ink-2); }
-@media (max-width: 640px) { .stats { grid-template-columns: 1fr; } }
-
-.abstract { max-width: 75ch; display: grid; gap: 8px; }
-.abstract p { margin: 0; }
-
-/* numbered display equations */
-.eqs { display: grid; gap: 12px; max-width: 80ch; min-width: 0; }
-.eqs > p { margin: 0; }
-.eq { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; margin: 0; }
-.eq .tex { overflow-x: auto; overflow-y: hidden; min-width: 0; padding: 4px 0; text-align: center; }
-.eq .no { color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.katex { font-size: 1.06em; }
-.eq .katex-display { margin: 0; }
-
-.figno { font-weight: 600; color: var(--ink); }
-.tabno { font: 600 1rem/1.3 var(--f-display); margin: 0; }
-details.numbers > summary { cursor: pointer; font: 500 var(--step--1)/1.3 var(--f-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); }
-details.numbers[open] > summary { margin-bottom: 10px; }
-
-/* poster figures: PNGs drawn on a light surface, shown as prints in both themes */
-.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
-.gallery a { display: grid; gap: 8px; align-content: start; color: var(--ink); text-decoration: none; background: var(--surface); box-shadow: inset 0 0 0 1px var(--ring); border-radius: 6px; padding: 10px; }
-.gallery a:hover { box-shadow: inset 0 0 0 1px var(--axis); }
-.gallery img { width: 100%; height: 150px; object-fit: contain; background: #fcfcfb; border-radius: 4px; }
-.gallery .cap { font-size: 0.875rem; line-height: 1.4; }
-.gallery .cap code { color: var(--ink-2); }
-
-/* system diagram */
-.loop { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
-.node { background: var(--surface); box-shadow: inset 0 0 0 1px var(--ring); border-radius: 6px; padding: 12px 14px; display: grid; gap: 4px; align-content: start; position: relative; min-width: 0; }
-.node .k { font: 500 var(--step--1)/1.3 var(--f-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); }
-.node .v { font-size: 0.9375rem; line-height: 1.45; }
-.node.u { box-shadow: inset 0 0 0 2px var(--accent); }
-.node:not(:last-child)::after { content: "→"; position: absolute; right: -11px; top: 50%; transform: translateY(-50%); color: var(--ink-2); font-family: var(--f-mono); z-index: 1; background: var(--plane); line-height: 1; }
-.loop-note { font-size: var(--step--1); color: var(--ink-2); margin: 0; }
+/* chapter rail on the left edge */
+.chapters { position: fixed; z-index: 10; left: 0; top: 0; bottom: 0; width: 64px; display: flex; flex-direction: column; justify-content: center; gap: 2px; border-right: 1px solid var(--line); background: var(--bg); }
+.chapters a { position: relative; display: grid; place-items: center; height: 44px; font: 500 12px var(--mono); color: var(--mute); text-decoration: none; }
+.chapters a:hover { color: var(--ink); }
+.chapters a.on { color: var(--ink); font-weight: 700; }
+.chapters a.on::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; background: var(--ink); border-radius: 0 2px 2px 0; }
+.chapters a span { position: absolute; left: 58px; white-space: nowrap; background: var(--ink); color: #fff; font: 500 12px var(--sans); padding: 6px 10px; border-radius: 6px; opacity: 0; pointer-events: none; transform: translateX(-4px); transition: opacity 120ms, transform 120ms; }
+.chapters a:hover span, .chapters a:focus-visible span { opacity: 1; transform: none; }
+main { margin-left: 64px; }
+.wrap { max-width: 1640px; margin: 0 auto; padding-inline: clamp(16px, 3.2vw, 56px); }
 @media (max-width: 760px) {
-  .loop { grid-template-columns: 1fr; }
-  .node:not(:last-child)::after { content: "↓"; right: auto; left: 18px; top: auto; bottom: -15px; transform: none; padding: 0 4px; }
+  .chapters { position: sticky; top: 0; bottom: auto; width: auto; flex-direction: row; justify-content: flex-start; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding-inline: 8px; }
+  .chapters a { min-width: 44px; } .chapters a span { display: none; }
+  .chapters a.on::before { left: 10px; right: 10px; top: auto; bottom: 0; width: auto; height: 3px; border-radius: 2px 2px 0 0; }
+  main { margin-left: 0; }
 }
 
-.spec { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
-.spec th { text-align: left; font: 500 var(--step--1)/1.4 var(--f-mono); color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.05em; padding: 8px 16px 8px 0; vertical-align: top; white-space: nowrap; }
-.spec td { padding: 8px 0; vertical-align: top; }
-.spec tr + tr > * { border-top: 1px solid var(--grid); }
-.scroll { overflow-x: auto; min-width: 0; }
+/* hero */
+.hero { border-bottom: 1px solid var(--line); }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: clamp(24px, 4vw, 72px); align-items: center; padding-block: clamp(40px, 6vw, 88px); }
+.kicker { font: 500 12.5px/1.4 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); }
+.hero h1 { font: 500 clamp(40px, 5vw, 80px)/1.02 var(--serif); letter-spacing: -0.025em; margin-top: 18px; text-wrap: balance; }
+.hero h1 em { font-style: italic; color: var(--mpc); }
+.hero h1 em + em { color: var(--nn); }
+.hero .lede { font-size: clamp(17px, 1.35vw, 20px); line-height: 1.55; color: var(--ink2); max-width: 54ch; margin-top: 22px; }
+.byline { margin-top: 22px; font-size: 15px; display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; }
+.byline span { color: var(--mute); }
+.cta { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--axis); background: #fff; color: var(--ink); font: 500 15px var(--sans); text-decoration: none; cursor: pointer; }
+.btn:hover { border-color: var(--ink); }
+.btn.solid { background: var(--ink); border-color: var(--ink); color: #fff; }
+.btn.small { min-height: 36px; padding: 0 14px; font-size: 13.5px; }
+.live { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); padding: 20px 20px 14px; display: grid; gap: 8px; min-width: 0; }
+.live .top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; font-size: 13px; color: var(--ink2); }
+.live .top b { font: 500 12px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); display: inline-flex; align-items: center; gap: 8px; }
+.live .top b::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+.live p { font-size: 13.5px; color: var(--ink2); }
+.headline { border-bottom: 1px solid var(--line); background: var(--panel); }
+.headline .wrap { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: clamp(24px, 4vw, 72px); padding-block: clamp(36px, 4vw, 56px); align-items: center; }
+.hl-text { display: grid; gap: 14px; }
+.hl-text h2 { font: 500 clamp(26px, 2.6vw, 38px)/1.12 var(--serif); letter-spacing: -0.015em; text-wrap: balance; }
+.hl-text p:not(.kicker) { font-size: 16px; line-height: 1.6; color: var(--ink2); max-width: 58ch; }
+.hl-text strong { color: var(--ink); }
+.hl-chart { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; display: grid; gap: 14px; min-width: 0; }
+.hl-axis { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font: 500 12px var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--mute); }
+.hl-row { display: grid; grid-template-columns: minmax(130px, 200px) minmax(0, 1fr) minmax(150px, auto); gap: 6px 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.hl-row .who { font-weight: 600; font-size: 15px; line-height: 1.25; }
+.hl-row .who small { display: block; font-weight: 400; font-size: 12.5px; color: var(--mute); }
+.hl-row .bar { height: 22px; background: var(--panel); border-radius: 4px; position: relative; }
+.hl-row .bar i { position: absolute; left: 0; top: 0; bottom: 0; min-width: 3px; background: var(--c); border-radius: 4px; }
+.hl-row .val { font: 500 20px/1.1 var(--mono); letter-spacing: -0.02em; text-align: right; color: var(--c); }
+.hl-row .val small { display: block; font: 400 12.5px/1.4 var(--sans); letter-spacing: 0; color: var(--ink2); }
+.hl-note { font-size: 12.5px; line-height: 1.5; color: var(--mute); border-top: 1px solid var(--line); padding-top: 12px; }
+@media (max-width: 640px) { .hl-row { grid-template-columns: 1fr auto; } .hl-row .bar { grid-column: 1 / -1; grid-row: 2; } }
+@media (max-width: 980px) { .hero .wrap { grid-template-columns: 1fr; } .headline .wrap { grid-template-columns: 1fr; } }
 
-/* figures */
-figure { margin: 0; background: var(--surface); box-shadow: inset 0 0 0 1px var(--ring); border-radius: 8px; padding: 18px 18px 14px; display: grid; gap: 14px; min-width: 0; }
-figcaption { font-size: 0.9375rem; color: var(--ink-2); max-width: 75ch; }
-figcaption strong { color: var(--ink); font-weight: 600; }
-.controls { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
-.control { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.control > .label { font: 500 var(--step--1)/1.2 var(--f-mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-2); }
-.seg { display: inline-flex; flex-wrap: wrap; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--axis); overflow: hidden; }
-.seg button { font: 500 0.875rem/1 var(--f-body); color: var(--ink); background: transparent; border: 0; padding: 8px 12px; cursor: pointer; font-variant-numeric: tabular-nums; }
-.seg button + button { box-shadow: inset 1px 0 0 var(--axis); }
-.seg button:hover { background: var(--wash); }
-.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
-input[type="range"] { accent-color: var(--accent); width: min(260px, 60vw); }
-select { font: 400 0.9375rem var(--f-body); color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 7px 10px; max-width: 100%; }
-.readout { font: 500 0.875rem var(--f-mono); font-variant-numeric: tabular-nums; min-width: 6ch; }
+/* chapters */
+.ch { padding-block: clamp(56px, 7vw, 104px); border-bottom: 1px solid var(--line); scroll-margin-top: 8px; }
+.ch.alt { background: var(--panel); }
+.ch .wrap { display: grid; gap: 32px; }
+.head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px clamp(24px, 4vw, 72px); align-items: end; }
+.head .no { font: 500 13px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); }
+.head h2 { font: 500 clamp(32px, 3.4vw, 52px)/1.06 var(--serif); letter-spacing: -0.02em; margin-top: 10px; text-wrap: balance; }
+.head .intro { display: grid; gap: 12px; font-size: 17px; line-height: 1.6; color: var(--ink2); max-width: 64ch; }
+.head .intro strong, .head .intro em { color: var(--ink); }
+@media (max-width: 980px) { .head { grid-template-columns: 1fr; } }
+h3.sub { font: 500 26px/1.15 var(--serif); letter-spacing: -0.01em; margin-top: 16px; }
+h3.sub + p { color: var(--ink2); max-width: 78ch; margin-top: -20px; }
 
-.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.875rem; color: var(--ink-2); margin: 0; padding: 0; list-style: none; }
+.stage { display: grid; grid-template-columns: minmax(270px, 350px) minmax(0, 1fr); border: 1px solid var(--line); border-radius: 16px; background: #fff; overflow: hidden; }
+.stage.flip { grid-template-columns: minmax(0, 1fr) minmax(270px, 480px); }
+.rail { background: var(--panel); padding: 24px; display: grid; gap: 20px; align-content: start; border-right: 1px solid var(--line); min-width: 0; }
+.alt .rail { background: #fff; }
+.stage.flip .rail { border-right: 0; border-left: 1px solid var(--line); }
+.viz { padding: 24px; display: grid; gap: 18px; align-content: start; min-width: 0; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px 28px; }
+.cols > * { min-width: 0; display: grid; gap: 10px; align-content: start; }
+@media (max-width: 980px) { .stage, .stage.flip { grid-template-columns: 1fr; } .rail { border: 0 !important; border-bottom: 1px solid var(--line) !important; } .stage.flip .rail { order: -1; } }
+.try { font-size: 14px; line-height: 1.5; color: var(--ink2); }
+.try b { display: block; font: 500 11.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); margin-bottom: 4px; }
+.field { display: grid; gap: 6px; min-width: 0; }
+.field > label, .field > .lab { display: flex; justify-content: space-between; gap: 10px; font: 500 12px var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink2); }
+.field output { color: var(--ink); text-transform: none; letter-spacing: 0; }
+input[type="range"] { width: 100%; height: 28px; margin: 0; accent-color: var(--ink); }
+select { font: 400 14px var(--sans); color: var(--ink); background: #fff; border: 1px solid var(--axis); border-radius: 8px; padding: 9px 10px; width: 100%; min-height: 40px; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: #e9ebef; border-radius: 10px; }
+.seg button { flex: 1 1 auto; min-height: 36px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--ink2); font: 500 13.5px var(--sans); cursor: pointer; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(14, 17, 22, 0.14); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--axis); background: #fff; color: var(--mute); font: 500 13px var(--sans); cursor: pointer; }
+.chips button i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); opacity: 0.25; }
+.chips button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+.chips button[aria-pressed="true"] i { opacity: 1; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 14px 16px; }
+.stat { display: grid; gap: 2px; }
+.stat .k { font: 500 11px/1.3 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); }
+.stat .v { font: 500 24px/1.1 var(--mono); letter-spacing: -0.03em; }
+.say { font-size: 15px; line-height: 1.55; min-height: 7.8em; }
+.take { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: baseline; max-width: 1100px; }
+.take b { font: 500 11.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: #fff; background: var(--ink); padding: 5px 10px; border-radius: 6px; }
+.take p { font: 400 clamp(19px, 1.6vw, 23px)/1.4 var(--serif); }
+.cap { font-size: 13.5px; line-height: 1.55; color: var(--ink2); max-width: 96ch; }
+.cap b { color: var(--ink); }
+.ttl { font: 600 14px/1.3 var(--sans); }
+.ttl span { font-weight: 400; color: var(--mute); }
+.legend { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink2); }
 .legend li { display: inline-flex; align-items: center; gap: 7px; }
-.key { width: 22px; height: 10px; display: inline-block; flex: none; }
-.key svg { display: block; }
+.legend i { width: 20px; height: 0; border-top: 3px solid var(--c); flex: none; }
+.legend i.dash { border-top-style: dashed; border-top-width: 2px; }
+.legend i.area { height: 10px; border: 0; background: var(--c); opacity: 0.2; border-radius: 2px; }
+.legend i.dot { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--c); }
+.legend i.ring { width: 10px; height: 10px; border: 2px solid var(--c); border-radius: 50%; }
+.legend i.dia { width: 9px; height: 9px; border: 0; background: var(--c); transform: rotate(45deg); }
 
-.plot { position: relative; min-width: 0; }
+/* charts */
+.plot { min-width: 0; }
 .plot svg { display: block; overflow: visible; }
-.plot .tick { font: 11px var(--f-body); fill: var(--muted); font-variant-numeric: tabular-nums; }
-.plot .alabel { font: 500 11.5px var(--f-body); fill: var(--ink-2); }
-.plot .grid { stroke: var(--grid); stroke-width: 1; }
-.plot .axis { stroke: var(--axis); stroke-width: 1; }
-.plot .zero { stroke: var(--axis); stroke-width: 1.25; }
-.plot .cross { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 2 3; }
-.plot .limit { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 1 3; }
-.plot .note { font: 11px var(--f-body); fill: var(--ink-2); }
-.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.dash { stroke-dasharray: 6 4; }
-.dot { stroke: var(--surface); stroke-width: 2; }
-.c-learned { stroke: var(--s-learned); } .f-learned { fill: var(--s-learned); }
-.c-ww { stroke: var(--s-ww); } .f-ww { fill: var(--s-ww); }
-.c-dp { stroke: var(--s-dp); } .f-dp { fill: var(--s-dp); }
-.c-mpc { stroke: var(--s-mpc); } .f-mpc { fill: var(--s-mpc); }
-.c-mlp { stroke: var(--s-mlp); } .f-mlp { fill: var(--s-mlp); }
-.c-ref { stroke: var(--s-ref); } .f-ref { fill: var(--s-ref); }
-.c-spot { stroke: var(--ink-2); }
-.area-dp { fill: var(--s-dp); fill-opacity: 0.28; stroke: none; }
-.whisker { stroke-width: 2; stroke-linecap: round; }
-.mk { stroke: var(--surface); stroke-width: 1.5; }
-.mk.open { fill: var(--surface); stroke-width: 2; }
-.colhl { fill: var(--wash); }
-.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px 20px; }
-.panel { display: grid; gap: 2px; min-width: 0; }
-.panel h4 { margin: 0; font: 600 0.9375rem/1.3 var(--f-display); }
-.panel h4 span { font: 400 var(--step--1) var(--f-body); color: var(--ink-2); }
+.plot .g { stroke: var(--line); } .plot .ax { stroke: var(--axis); } .plot .ref { stroke: var(--mute); stroke-dasharray: 2 4; }
+.plot .tk { font: 11px var(--mono); fill: var(--mute); } .plot .lb { font: 500 12px var(--sans); fill: var(--ink2); } .plot .nt { font: 500 11.5px var(--sans); fill: var(--ink2); }
+.ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 
-.tip { position: absolute; pointer-events: none; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--ring), 0 6px 18px rgba(0,0,0,0.12); border-radius: 6px; padding: 8px 10px; font-size: 0.8125rem; line-height: 1.35; min-width: 150px; z-index: 2; display: grid; gap: 3px; }
-.tip .t { font: 500 0.75rem var(--f-mono); color: var(--ink-2); }
-.tip .r { display: grid; grid-template-columns: 14px auto 1fr; gap: 6px; align-items: center; }
-.tip .r b { font-weight: 600; font-variant-numeric: tabular-nums; justify-self: end; order: 3; }
-.tip .r span { color: var(--ink-2); }
+/* tables */
+.scroll { overflow-x: auto; min-width: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th { text-align: right; font: 500 11px/1.3 var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--mute); padding: 8px 0 8px 12px; border-bottom: 1.5px solid var(--ink); vertical-align: bottom; }
+td { text-align: right; padding: 9px 0 9px 12px; border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; padding-left: 0; font-family: var(--sans); font-size: 13.5px; }
+td:first-child { font-weight: 500; }
+td .sw { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 8px; }
+tr.hl td { background: var(--tint); }
+table.words th, table.words td { text-align: left; white-space: normal; font-family: var(--sans); font-size: 14px; vertical-align: top; padding: 10px 18px 10px 0; }
+table.words td:first-child { font-weight: 600; white-space: nowrap; }
+table.words td:nth-child(3) { color: var(--ink2); }
 
-.split { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-@media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+/* control problem */
+.mdp { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; }
+.mdp > div { padding: 18px; display: grid; gap: 6px; align-content: start; }
+.mdp > div + div { border-left: 1px solid var(--line); }
+.mdp .k { font: 500 11.5px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); }
+.mdp .s { font: 500 20px/1.2 var(--serif); }
+.mdp p { font-size: 13.5px; line-height: 1.5; color: var(--ink2); }
+.mdp .act { background: var(--ink); color: #fff; } .mdp .act .k, .mdp .act p { color: #c9ced6; }
+@media (max-width: 980px) { .mdp { grid-template-columns: 1fr 1fr; } .mdp > div { border-left: 0 !important; border-top: 1px solid var(--line); } }
+.eq { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.eq .tex { overflow-x: auto; overflow-y: hidden; padding: 2px 0; font: italic 16px var(--serif); }
+.eq .n { font: 12px var(--mono); color: var(--mute); }
+.eq .katex-display { margin: 0; text-align: left; } .eq .katex-display > .katex { text-align: left; }
+.eqnote { font-size: 14px; color: var(--ink2); padding-top: 10px; }
+.eqnote strong { color: var(--ink); }
 
-table.data { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
-table.data th { font: 500 0.75rem/1.3 var(--f-mono); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-2); text-align: right; padding: 6px 0 6px 12px; border-bottom: 1px solid var(--axis); vertical-align: bottom; }
-table.data th:first-child, table.data td:first-child { text-align: left; padding-left: 0; }
-table.data td { padding: 7px 0 7px 12px; text-align: right; font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--grid); white-space: nowrap; }
-table.data td:first-child { white-space: normal; }
-table.data tr.hl td { background: var(--wash); }
-.who { display: inline-flex; align-items: center; gap: 8px; }
-table.data td.sig { font-weight: 600; color: var(--ink); }
-.method h3 { display: flex; align-items: center; gap: 8px; }
-.method .need { font: 500 0.75rem/1.4 var(--f-mono); color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.04em; }
-.sub { display: block; font-size: 0.75rem; color: var(--ink-2); }
+/* solvers */
+.solver-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.solver-tabs button { text-align: left; display: grid; gap: 4px; padding: 16px 18px; border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 12px; background: #fff; cursor: pointer; font: inherit; color: var(--ink); min-width: 0; }
+.solver-tabs button b { font: 500 21px/1.15 var(--serif); }
+.solver-tabs button span { font-size: 13px; color: var(--ink2); }
+.solver-tabs button[aria-pressed="true"] { border-color: var(--ink); border-top-color: var(--c); box-shadow: 0 6px 20px rgba(14, 17, 22, 0.08); }
+@media (max-width: 980px) { .solver-tabs { grid-template-columns: 1fr 1fr; } }
+.solver { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px clamp(24px, 4vw, 64px); border: 1px solid var(--line); border-radius: 16px; background: #fff; padding: clamp(20px, 2.4vw, 36px); }
+.solver > div { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.solver h3 { font: 500 28px/1.15 var(--serif); }
+.solver p, .solver li { font-size: 15.5px; line-height: 1.6; color: var(--ink2); }
+.solver ol { padding-left: 1.2em; display: grid; gap: 6px; }
+.solver strong { color: var(--ink); }
+.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 18px; font-size: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
+.facts dt { color: var(--mute); } .facts dd { margin: 0; }
+@media (max-width: 980px) { .solver { grid-template-columns: 1fr; } }
+.net { width: 100%; max-width: 620px; height: auto; display: block; }
+.net text { font: 500 12px var(--sans); fill: var(--ink2); } .net .m { font: 11px var(--mono); fill: var(--mute); }
 
-.checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
-.check { background: var(--surface); box-shadow: inset 0 0 0 1px var(--ring); border-radius: 6px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
-.checks.two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
-.check h3 { font-size: 1.0625rem; }
-.check p { margin: 0; font-size: 0.9375rem; color: var(--ink-2); }
-.check .num { color: var(--ink); font-weight: 500; }
+/* matrix of small panels (forests, benchmarks) */
+.matrix { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 22px 26px; }
+.bx { min-width: 0; }
+#forest { grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); }
+.bx h4 { font: 600 14px/1.3 var(--sans); } .bx .hint { font-size: 12px; color: var(--mute); }
+.bx-rows { position: relative; border-bottom: 1px solid var(--axis); margin-top: 8px; }
+.bx-base { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px solid var(--axis); }
+.bx-row { display: flex; align-items: center; height: 26px; }
+.bx-row > span { flex: 0 0 118px; font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 8px; }
+.bx-track { position: relative; flex: 1 1 auto; height: 26px; border-top: 1px solid var(--line); }
+.bx-track i { position: absolute; display: block; }
+.bx-track .w { top: 12px; height: 2px; background: var(--c); }
+.bx-track .b { top: 6px; height: 14px; background: color-mix(in srgb, var(--c) 20%, transparent); box-shadow: inset 0 0 0 1px var(--c); border-radius: 2px; }
+.bx-track .d { top: 8px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px #fff; }
+.bx-track .d.open { background: #fff; box-shadow: inset 0 0 0 2px var(--c); }
+.bx-track .d.dia { border-radius: 1px; transform: rotate(45deg); }
+.bx-track .m { top: 5px; height: 16px; width: 3px; margin-left: -1.5px; background: var(--c); }
+.bx-ticks { position: relative; height: 16px; margin: 4px 0 0 118px; font: 11px var(--mono); color: var(--mute); }
+.bx-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 
-footer { max-width: 1080px; margin: 0 auto; padding-block: 0 48px; font-size: var(--step--1); color: var(--ink-2); }
-@media (prefers-reduced-motion: no-preference) { .seg button { transition: background 120ms ease; } }
-
-/* Print / save as PDF: a light handout. Controls are hidden and every figure is reset to its default
-   state before printing (script below), so the captions describe what is on paper. */
-@media print {
-  :root, :root:not([data-theme="light"]), :root[data-theme="dark"] {
-    --plane: #fff; --surface: #fff; --ink: #000; --ink-2: #3d3c39; --muted: #5b5a55; --grid: #e1e0d9; --axis: #c3c2b7;
-    --ring: rgba(0, 0, 0, 0.18); --wash: rgba(42, 120, 214, 0.08); --accent: #1f5fae; --s-mpc: #2a78d6; --s-dp: #eb6834;
-    --s-learned: #1baf7a; --s-ww: #eda100; --s-mlp: #e87ba4; --s-ref: #0b0b0b; color-scheme: light;
-  }
-  @page { margin: 14mm 12mm; }
-  body { padding: 0; font-size: 10pt; }
-  main { max-width: none; padding-block: 0; gap: 22pt; }
-  .controls, .tip, .noprint, footer { display: none !important; }
-  figure { box-shadow: none; border: 1px solid #c9c8c2; padding: 10pt; }
-  section { display: block; }   /* page-break rules are ignored between grid items */
-  section > * + * { margin-top: 12pt; }
-  figure, .eq, .stat, .check, .panel, table, pre, .prose { break-inside: avoid; }
-  .prose { break-after: avoid; }
-  pre { white-space: pre-wrap; overflow: visible; }
-  .plot svg { width: 100%; height: auto; }
-  .scroll, .eq .tex { overflow: visible; }
-  main a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.85em; color: var(--ink-2); word-break: break-all; }
-}
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+.card { border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 18px; display: grid; gap: 6px; align-content: start; }
+.card h4 { font: 600 15px/1.3 var(--sans); display: flex; gap: 10px; align-items: baseline; }
+.card h4::before { content: "✓"; color: var(--good); font-weight: 700; }
+.card.no h4::before { content: "–"; color: var(--mute); }
+.card p { font-size: 14px; line-height: 1.55; color: var(--ink2); }
+.card .num { color: var(--ink); font-weight: 500; }
+pre { overflow-x: auto; background: var(--ink); color: #e8ebef; border-radius: 12px; padding: 20px 22px; font: 13.5px/1.75 var(--mono); }
+pre .c { color: #8e97a4; }
+.refs { padding-left: 1.4em; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 8px 48px; font-size: 13.5px; line-height: 1.5; color: var(--ink2); }
+footer .wrap { padding-block: 28px 40px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--mute); }
 </style>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 <body>
-<main>
+<nav class="chapters" aria-label="Chapters">
+  <a href="#top">00<span>Start</span></a>
+  <a href="#c1">01<span>The bet</span></a>
+  <a href="#c2">02<span>The hedge</span></a>
+  <a href="#c3">03<span>The friction</span></a>
+  <a href="#c4">04<span>The control problem</span></a>
+  <a href="#c5">05<span>Four solvers</span></a>
+  <a href="#c6">06<span>Results: the model world</span></a>
+  <a href="#c7">07<span>Results: real stocks</span></a>
+  <a href="#c8">08<span>Why differentiate</span></a>
+  <a href="#c9">09<span>Checks, limits, code</span></a>
+</nav>
 
-<header class="hero">
-  <div class="titleblock">
+<main>
+<header class="hero" id="top">
+  <div class="wrap">
     <div>
-      <p class="eyebrow">IFT 6162 · Reinforcement Learning and Optimal Control · Fall 2026</p>
-      <h1>Plan or learn the no-trade band?</h1>
-      <p class="authors"><em>Add the three team members</em></p>
-      <p class="affil">Université de Montréal</p>
-      <ul class="links">
-        <li><a href="https://github.com/zaydzuhri/options-hedging-rl">Code</a></li>
-        <li><a href="#s-figures">Poster figures</a></li>
-        <li class="noprint"><button type="button" id="print">Print / save as PDF</button></li>
-      </ul>
+      <p class="kicker">IFT 6162 · Reinforcement Learning and Optimal Control · Fall 2026</p>
+      <h1>Learning to Hedge through <em>Control</em> and <em>Deep Learning</em></h1>
+      <p class="lede">A bank sells a contract whose cost depends on where a stock ends up. Every day it can trade the stock to protect itself, and every trade costs money. When should it trade, and when should it wait? We solve this with optimal control and with a neural network, and compare both to the exact answer.</p>
+      <p class="byline"><strong>[Author 1] · [Author 2] · [Author 3]</strong><span>Université de Montréal</span></p>
+      <div class="cta"><a class="btn solid" href="#c1">Start with the basics</a><a class="btn" href="#c6">Jump to the results</a><a class="btn" href="https://github.com/zaydzuhri/options-hedging-rl">Code</a></div>
     </div>
-    <a class="qr" href="https://zaydzuhri.github.io/options-hedging-rl/"><img src="figures/qr.svg" alt="QR code linking to this page"><span>this page</span></a>
+    <div class="live">
+      <div class="top"><b>Live simulation</b><span id="live-day" class="num">day 0 of 21</span></div>
+      <div class="plot" id="live-plot"></div>
+      <ul class="legend"><li><i class="dash" style="--c: var(--delta)"></i>Ideal hedge (delta)</li><li><i class="area" style="--c: var(--mpc)"></i>No-trade band</li><li><i style="--c: var(--mpc)"></i>Shares we hold</li><li><i class="dot" style="--c: var(--mpc)"></i>A trade</li></ul>
+      <p>One random month. The ideal hedge moves every day; we trade only when it leaves the band. <span class="num" id="live-count"></span></p>
+    </div>
   </div>
-  <div class="stats" role="list" aria-label="Key results">
-    <div class="stat mpc" role="listitem"><span class="k">MPC band · no training</span><span class="big num" data-bind="mpcClosed">93%</span><span class="v">of the gap between daily delta hedging and the exact optimum closed</span></div>
-    <div class="stat learned" role="listitem"><span class="k">Learned band · deep hedging</span><span class="big num" data-bind="learnedClosed">96%</span><span class="v">of the same gap closed</span></div>
-    <div class="stat ww" role="listitem"><span class="k">Whalley–Wilmott band</span><span class="big num" data-bind="wwClosed">−5%</span><span class="v">no better than daily delta (Fig. 2)</span></div>
-  </div>
-  <p class="byline">Black–Scholes market, 10 bps trading costs, <span class="num" data-bind="nTest">20,476</span> unseen paths, entropic risk with a = 1.</p>
 </header>
 
-<section aria-labelledby="h-abstract" class="abstract">
-  <h2 id="h-abstract" class="eyebrow">Abstract</h2>
-  <p>We sell a one-month call and hedge it by trading the stock once a day, paying a cost proportional to every trade. With costs, the optimal policy is a no-trade band around the Black–Scholes delta whose width depends on the whole remaining horizon. We find it two ways and compare both against the exact optimum from dynamic programming: we <strong>plan</strong> it online with model predictive control, which needs a model of the market but no training, or <strong>learn</strong> it offline with deep hedging, which needs data but no model. Both minimize the entropic risk of the final P&amp;L by differentiating through it. With 10 bps costs, MPC closes <span class="num" data-bind="mpcClosed">93%</span> of the gap between daily delta hedging and the optimum and the learned band <span class="num" data-bind="learnedClosed">96%</span>, while the published Whalley–Wilmott band closes none of it. On four real stocks in 2019–2025, the planners gave the steadiest gains over daily delta, while the learned policies ranged from the best to the worst, depending on the trend they had learned.</p>
-</section>
-
-<section aria-labelledby="h-problem">
-  <div class="prose">
-    <p class="eyebrow">1 · The control problem</p>
-    <h2 id="h-problem">One option, 21 trading days, a trade every day</h2>
-    <p>On day 0 we sell a one-month at-the-money call on one share and collect its premium. Every day the policy chooses how many shares to hold. At expiry we pay the option's payoff and sell the shares. Holding the Black–Scholes <em>delta</em> cancels small price moves, but delta changes every day, and every trade pays a cost proportional to the dollars traded.</p>
-    <p>Without costs, each day can be decided on its own: hold delta. With costs, today's position is tomorrow's starting point, so a trade now changes what every later trade costs. The best policy is then a <strong>no-trade band</strong> around delta: hold your position while it is inside the band, and otherwise trade only to its nearest edge. How wide the band should be depends on the whole remaining horizon.</p>
-  </div>
-  <div class="loop" role="list" aria-label="Closed loop">
-    <div class="node" role="listitem"><span class="k">Disturbance w<sub>t</sub></span><span class="v">The market's next move: price S<sub>t+1</sub>/S<sub>t</sub> and pricing volatility σ̂<sub>t+1</sub>. From a simulator or replayed history.</span></div>
-    <div class="node" role="listitem"><span class="k">State x<sub>t</sub></span><span class="v">Spot S<sub>t</sub>, volatility σ̂<sub>t</sub>, shares held q<sub>t</sub>, cash c<sub>t</sub>, days left.</span></div>
-    <div class="node u" role="listitem"><span class="k">Control u<sub>t</sub></span><span class="v">Shares to hold until tomorrow. Constraint: 0 ≤ u<sub>t</sub> ≤ 1.</span></div>
-    <div class="node" role="listitem"><span class="k">Dynamics</span><span class="v">q<sub>t+1</sub> = u<sub>t</sub>; cash pays (u<sub>t</sub> − q<sub>t</sub>)S<sub>t</sub> plus cost λ|u<sub>t</sub> − q<sub>t</sub>|S<sub>t</sub>, then earns interest.</span></div>
-  </div>
-  <div class="eqs">
-    <p>With Δt one trading day, r the interest rate and λ the cost per dollar traded, the position and the cash evolve as</p>
-    <div class="eq"><div class="tex" data-tex="q_{t+1} = u_t, \qquad c_{t+1} = e^{r\Delta t}\big(c_t - (u_t - q_t)\,S_t - \lambda\,\lvert u_t - q_t\rvert\,S_t\big), \qquad 0 \le u_t \le 1,">q<sub>t+1</sub> = u<sub>t</sub>,  c<sub>t+1</sub> = e<sup>rΔt</sup>(c<sub>t</sub> − (u<sub>t</sub> − q<sub>t</sub>)S<sub>t</sub> − λ|u<sub>t</sub> − q<sub>t</sub>|S<sub>t</sub>),  0 ≤ u<sub>t</sub> ≤ 1,</div><span class="no">(1)</span></div>
-    <p>starting from the premium, c<sub>0</sub> = premium and q<sub>0</sub> = 0. At expiry N we sell the shares and pay the call's payoff:</p>
-    <div class="eq"><div class="tex" data-tex="\mathrm{P\&amp;L} = c_N + q_N S_N - \lambda\,\lvert q_N\rvert\,S_N - (S_N - K)^+ .">P&amp;L = c<sub>N</sub> + q<sub>N</sub>S<sub>N</sub> − λ|q<sub>N</sub>|S<sub>N</sub> − (S<sub>N</sub> − K)<sup>+</sup>.</div><span class="no">(2)</span></div>
-    <p>Every method chooses a policy π, using only what is known on day t, to minimize the entropic risk of that P&amp;L:</p>
-    <div class="eq"><div class="tex" data-tex="\min_{\pi}\; \rho_a(\mathrm{P\&amp;L}) = \frac{1}{a}\log \mathbb{E}\big[e^{-a\,\mathrm{P\&amp;L}}\big] = -\mathrm{CE}, \qquad u_t = \pi_t\big(S_{0:t},\ \hat\sigma_{0:t},\ q_t\big).">min<sub>π</sub> ρ<sub>a</sub>(P&amp;L) = (1/a)·log E[e<sup>−a·P&amp;L</sup>] = −CE,  u<sub>t</sub> = π<sub>t</sub>(S<sub>0:t</sub>, σ̂<sub>0:t</sub>, q<sub>t</sub>).</div><span class="no">(3)</span></div>
-  </div>
-  <div class="scroll">
-    <table class="spec">
-      <tr><th>Objective</th><td>Every method minimizes the same thing, Eq. (3). The entropic risk equals minus the <em>certainty equivalent</em> CE, the sure amount a risk-averse seller would trade the random P&amp;L for. a = 1 in the Black–Scholes world, a = 0.3 on real data.</td></tr>
-      <tr><th>Information</th><td>The policy sees only what is known on day t: no look-ahead. Everything is fit, trained or tuned on data before the test period.</td></tr>
-      <tr><th>Assumption</th><td>We are a price taker: our trades do not move the market, so history can be replayed as the disturbance. This also makes the P&amp;L differentiable in our actions.</td></tr>
-    </table>
-  </div>
-</section>
-
-<section aria-labelledby="h-methods">
-  <div class="prose">
-    <p class="eyebrow">2 · Methods</p>
-    <h2 id="h-methods">Four ways to choose the trade</h2>
-    <p>All four answer the same question, how many shares to hold until tomorrow, for the same objective, Eq. (3). They differ in what they need: a formula, a model, or data. Daily delta hedging, which ignores costs, is the baseline.</p>
-  </div>
-  <div class="checks two">
-    <div class="check method"><h3><span class="key" data-key="ww"></span>Whalley–Wilmott band</h3><p class="need">Needs: a formula · Eq. (4)</p><p>The published answer for small costs and continuous trading [1]: hold anything within a fixed distance of delta. The band is wide where gamma is large, because there delta jumps around and chasing it is expensive.</p></div>
-    <div class="check method"><h3><span class="key" data-key="dp"></span>Dynamic programming</h3><p class="need">Needs: the model, a small state · Eq. (5)</p><p>Backward induction over (day, spot, shares held), from expiry to today [2]. With entropic risk the cash drops out of the value function, so the state stays three-dimensional and the answer is exact: the true optimum when the model is right, our ground truth.</p></div>
-    <div class="check method"><h3><span class="key" data-key="mpc"></span>Model predictive control</h3><p class="need">Needs: a model to simulate · no training · Eq. (6)</p><p>Every day: simulate 1,024 futures from the model, choose today's trade and a no-trade band for the remaining days (three numbers) by gradient descent through the simulated P&amp;L, make today's trade, and plan again tomorrow from what actually happened [3, 4]. About 10 ms per decision.</p></div>
-    <div class="check method"><h3><span class="key" data-key="learned"></span>Deep hedging</h3><p class="need">Needs: data or a simulator · training · Eq. (7)</p><p>A small network outputs the edges of a no-trade band from moneyness, time and volatility [5]. It is trained offline by backpropagating the risk of the P&amp;L through whole episodes [6]; each decision is then one forward pass.</p></div>
-  </div>
-  <div class="eqs">
-    <p><strong>Whalley–Wilmott.</strong> With Δ<sub>t</sub> and Γ<sub>t</sub> the Black–Scholes delta and gamma and τ the time to expiry, trade only to keep</p>
-    <div class="eq"><div class="tex" data-tex="\lvert u_t - \Delta_t\rvert \;\le\; \Big(\tfrac{3}{2}\,e^{-r\tau}\,\frac{\lambda\,S_t\,\Gamma_t^{2}}{a}\Big)^{1/3}.">|u<sub>t</sub> − Δ<sub>t</sub>| ≤ (3/2 · e<sup>−rτ</sup> · λS<sub>t</sub>Γ<sub>t</sub>² / a)<sup>1/3</sup>.</div><span class="no">(4)</span></div>
-    <p><strong>Dynamic programming.</strong> Written for r = 0: the log of the expected exponential loss still to come, ψ<sub>t</sub>, satisfies</p>
-    <div class="eq"><div class="tex" data-tex="\psi_t(S, q) = \min_{0\le u\le 1}\Big\{ a\lambda S\,\lvert u - q\rvert + \log \mathbb{E}\big[e^{-a\,u\,(S_{t+1} - S) + \psi_{t+1}(S_{t+1},\,u)} \,\big|\, S_t = S\big]\Big\}, \qquad \psi_N(S, q) = a\big((S - K)^+ + \lambda\lvert q\rvert S\big),">ψ<sub>t</sub>(S, q) = min<sub>u</sub> { aλS|u − q| + log E[e<sup>−a·u·(S<sub>t+1</sub> − S) + ψ<sub>t+1</sub>(S<sub>t+1</sub>, u)</sup>] },  ψ<sub>N</sub>(S, q) = a((S − K)<sup>+</sup> + λ|q|S),</div><span class="no">(5)</span></div>
-    <p>and the optimal risk is ψ<sub>0</sub>(S<sub>0</sub>, 0)/a minus the premium. The log-expectation term is convex in u, so the minimizer is a band: clip q to [lo<sub>t</sub>(S), hi<sub>t</sub>(S)].</p>
-    <p><strong>Model predictive control.</strong> On day t, draw M = 1,024 paths to expiry from the model and solve</p>
-    <div class="eq"><div class="tex" data-tex="\min_{u_t,\ b,\ w \ge 0}\; \frac{1}{a}\log \frac{1}{M}\sum_{m=1}^{M} e^{-a\,\mathrm{P\&amp;L}^{(m)}}, \qquad u_k^{(m)} = \operatorname{clip}\big(q_k^{(m)},\ \Delta_k^{(m)} + b - w,\ \Delta_k^{(m)} + b + w\big) \ \text{ for } k > t,">min<sub>u<sub>t</sub>, b, w ≥ 0</sub> (1/a)·log (1/M) Σ<sub>m</sub> e<sup>−a·P&amp;L<sup>(m)</sup></sup>,  u<sub>k</sub><sup>(m)</sup> = clip(q<sub>k</sub><sup>(m)</sup>, Δ<sub>k</sub><sup>(m)</sup> + b − w, Δ<sub>k</sub><sup>(m)</sup> + b + w) for k &gt; t,</div><span class="no">(6)</span></div>
-    <p>then apply only u<sub>t</sub> and solve again tomorrow.</p>
-    <p><strong>Deep hedging.</strong> Train the weights φ once, on B episodes from the training years or a simulator:</p>
-    <div class="eq"><div class="tex" data-tex="\min_{\phi}\; \frac{1}{a}\log \frac{1}{B}\sum_{i=1}^{B} e^{-a\,\mathrm{P\&amp;L}^{(i)}(\phi)}, \qquad u_t = \operatorname{clip}\big(q_t,\ \Delta_t - \ell_\phi(x_t),\ \Delta_t + h_\phi(x_t)\big),">min<sub>φ</sub> (1/a)·log (1/B) Σ<sub>i</sub> e<sup>−a·P&amp;L<sup>(i)</sup>(φ)</sup>,  u<sub>t</sub> = clip(q<sub>t</sub>, Δ<sub>t</sub> − ℓ<sub>φ</sub>(x<sub>t</sub>), Δ<sub>t</sub> + h<sub>φ</sub>(x<sub>t</sub>)),</div><span class="no">(7)</span></div>
-    <p>where x<sub>t</sub> is log-moneyness, √τ, volatility and delta. Eqs. (6) and (7) are the same sample average of Eq. (3): MPC minimizes it over three numbers every day, deep hedging over the network's weights once.</p>
-  </div>
-</section>
-
-<section aria-labelledby="h-band">
-  <div class="prose">
-    <p class="eyebrow">3.1 · Results · Black–Scholes world · interactive</p>
-    <h2 id="h-band">Where to stop trading</h2>
-    <p>In a simulated Black–Scholes market (σ = 20%, no drift) the model is known, so dynamic programming gives the exact optimum to compare against. Change the trading cost and the days left, and compare where each method stops trading. MPC has no band to read off, so we ask it: its trade from 0 shares is the lower edge, its trade from 1 share the upper edge.</p>
-  </div>
-  <figure>
-    <div class="controls">
-      <div class="control"><span class="label" id="lbl-cost">Trading cost</span><div class="seg" id="cost" role="group" aria-labelledby="lbl-cost"></div></div>
-      <div class="control"><label class="label" for="left">Days to expiry</label><input type="range" id="left" min="1" max="21" step="1" value="10"><span class="readout" id="left-out">10 days</span></div>
+<section class="headline" aria-labelledby="h-headline">
+  <div class="wrap">
+    <div class="hl-text">
+      <p class="kicker">The result</p>
+      <h2 id="h-headline">How close does each method get to the best possible hedge?</h2>
+      <p>We sell the option for <span class="num">$2.30</span> and score each strategy by what hedging it costs us, fees and risk together, in cents per option. In a simulated market we can compute the <strong>best possible strategy</strong> exactly, so we can measure how many cents each method wastes compared with it.</p>
+      <p>The naive strategy, re-hedging every day, wastes <strong><span class="num" id="h-naive">4.7¢</span> per option</strong>. That is the room for improvement. Planning and learning recover almost all of it; the textbook formula recovers none.</p>
     </div>
-    <ul class="legend" id="band-legend"></ul>
-    <div class="plot" id="band-plot"></div>
-    <figcaption><span class="figno">Fig. 1.</span> <strong>MPC and the learned band follow the optimal band; Whalley–Wilmott's is far too wide.</strong> The y-axis is how far the shares held may drift from delta before the policy trades. MPC's edges are jagged because each point is a fresh plan over 1,024 random futures. Whalley–Wilmott's formula, Eq. (4), assumes you can trade continuously; with one trade a day, delta moves by about the width of its band between trades. With zero cost every band collapses to delta.</figcaption>
-  </figure>
-  <figure>
-    <div class="controls">
-      <div class="control"><span class="label" id="lbl-cost3">Table at</span><div class="seg" id="cost3" role="group" aria-labelledby="lbl-cost3"></div></div>
+    <div class="hl-chart">
+      <p class="hl-axis"><span>Cents wasted per option, compared with the best possible strategy</span><span>shorter is better</span></p>
+      <div id="h-rows"></div>
+      <p class="hl-note">Simulated Black–Scholes market, 10 bps trading costs, <span class="num" id="h-n">20,476</span> months the methods never saw. “Cost” is the entropic risk of the final P&amp;L (Chapter 03). Details in Chapter 06.</p>
     </div>
-    <div class="split">
-      <div style="display:grid; gap:10px; min-width:0">
+  </div>
+</section>
+
+<!-- 01 -->
+<section class="ch" id="c1">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="no">Chapter 01 · Finance for AI students</p><h2>The bet: a promise with no ceiling</h2></div>
+      <div class="intro"><p>A stock costs $100 today. We sell someone a <strong>call option</strong>: in 21 trading days we will pay them however much the stock is worth above $100 (the <strong>strike</strong>), and nothing if it ends below. For this promise they pay us a <strong>premium</strong> of $2.30 today.</p><p>The premium equals the payment we expect to make, so on average the bet is fair. The trouble is everything around the average.</p></div>
+    </div>
+    <div class="stage">
+      <div class="rail">
+        <p class="try"><b>Try it</b>Drag the final stock price. Find where we break even, then see what a 20% rally costs.</p>
+        <div class="field"><label for="pay-s">Stock price at expiry <output id="pay-s-out"></output></label><input type="range" id="pay-s" min="80" max="125" step="0.5" value="112"></div>
+        <div class="stats"><div class="stat"><span class="k">We pay</span><span class="v" id="pay-pay"></span></div><div class="stat"><span class="k">We keep</span><span class="v" id="pay-prem"></span></div><div class="stat"><span class="k">Our P&amp;L</span><span class="v" id="pay-pnl"></span></div></div>
+        <p class="say" id="pay-text" aria-live="polite"></p>
+      </div>
+      <div class="viz"><p class="ttl">What we end with if we do nothing <span>· profit and loss (P&amp;L) per option, in dollars</span></p><div class="plot" id="pay-plot"></div></div>
+    </div>
+    <div class="take"><b>Takeaway</b><p>The gain is capped at $2.30. The loss is not capped at all. Nobody sells this promise and then just waits.</p></div>
+  </div>
+</section>
+
+<!-- 02 -->
+<section class="ch alt" id="c2">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="no">Chapter 02 · Finance for AI students</p><h2>The hedge: delta is a gradient</h2></div>
+      <div class="intro"><p>Before expiry, the promise has a value V that depends on today's stock price S. Its slope <span class="itex" data-tex="\Delta = \partial V/\partial S">Δ = ∂V/∂S</span> is called <strong>delta</strong>. If the stock rises $1, we owe about Δ dollars more.</p><p>So hold Δ shares: they gain Δ dollars on the same move, and the two cancel. This is a first-order Taylor argument. It is exact for an instant, and then the slope changes. How fast it changes is <strong>gamma</strong>, the second derivative.</p></div>
+    </div>
+    <div class="stage">
+      <div class="rail">
+        <p class="try"><b>Try it</b>Move the price and watch the tangent. Then shrink the time to expiry: delta is a sigmoid whose temperature goes to zero.</p>
+        <div class="field"><label for="dl-s">Stock price today <output id="dl-s-out"></output></label><input type="range" id="dl-s" min="85" max="115" step="0.5" value="100"></div>
+        <div class="field"><label for="dl-t">Time to expiry <output id="dl-t-out"></output></label><input type="range" id="dl-t" min="1" max="21" step="1" value="21"></div>
+        <div class="field"><label for="dl-v">Volatility σ <output id="dl-v-out"></output></label><input type="range" id="dl-v" min="10" max="40" step="1" value="20"></div>
+        <div class="stats"><div class="stat"><span class="k">Value V</span><span class="v" id="dl-val"></span></div><div class="stat"><span class="k">Delta</span><span class="v" id="dl-del"></span></div><div class="stat"><span class="k">Gamma</span><span class="v" id="dl-gam"></span></div></div>
+        <p class="say" id="dl-text" aria-live="polite"></p>
+      </div>
+      <div class="viz"><div class="cols">
+        <div><p class="ttl">Value of the promise <span>· its slope is delta</span></p><div class="plot" id="dl-value"></div></div>
+        <div><p class="ttl">Delta <span>· the number of shares that cancels a small move</span></p><div class="plot" id="dl-delta"></div></div>
+      </div><p class="cap">Black–Scholes model: the price follows a geometric random walk with volatility σ (20% a year is about 1.26% a day). The dashed line is the value at expiry.</p></div>
+    </div>
+    <div class="take"><b>Takeaway</b><p>Delta tells us how many shares to hold, but only for today. Tomorrow the price and the clock have moved, and so has delta. Following it means trading every day.</p></div>
+  </div>
+</section>
+
+<!-- 03 -->
+<section class="ch" id="c3">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="no">Chapter 03 · The whole problem in one experiment</p><h2>The friction: every trade costs money</h2></div>
+      <div class="intro"><p>Each trade pays a fee proportional to its size, quoted in <strong>basis points</strong> (1 bp = 0.01%). At 10 bps, trading $100 of stock costs 10 cents. Following delta every day is safe and expensive. Never trading is free and dangerous.</p><p>The compromise is a <strong>no-trade band</strong>: do nothing while your shares are within some distance of delta; when they drift out, trade back to the edge. This lab simulates the market in your browser so you can find the best distance yourself.</p></div>
+    </div>
+    <div class="stage">
+      <div class="rail">
+        <p class="try"><b>Try it</b>1. Pick “No hedge”, then “Daily delta”. 2. Pick the band and widen it. 3. Set the cost to 0 bps, then raise it: the best width starts at zero and moves right.</p>
+        <div class="field"><span class="lab">Rule</span><div class="seg" id="lab-mode"></div></div>
+        <div class="field"><span class="lab">Trading cost (bps)</span><div class="seg" id="lab-cost"></div></div>
+        <div class="field"><label for="lab-w">Band half-width <output id="lab-w-out"></output></label><input type="range" id="lab-w" min="0" max="0.15" step="0.01" value="0.05"></div>
+        <div class="field"><label for="lab-a">Risk aversion a <output id="lab-a-out"></output></label><input type="range" id="lab-a" min="0.1" max="3" step="0.1" value="1"></div>
+        <div class="stats"><div class="stat"><span class="k">Risk</span><span class="v" id="lab-k-risk"></span></div><div class="stat"><span class="k">Costs</span><span class="v" id="lab-k-cost"></span></div><div class="stat"><span class="k">Trades</span><span class="v" id="lab-k-tr"></span></div></div>
+        <p class="say" id="lab-text" aria-live="polite"></p>
+      </div>
+      <div class="viz"><div class="cols">
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><p class="ttl">One month <span>· stock price, then shares held</span></p><button type="button" class="btn small" id="lab-new">New month</button></div>
+          <div class="plot" id="lab-spot"></div>
+          <div class="plot" id="lab-pos"></div>
+          <ul class="legend"><li><i class="dash" style="--c: var(--delta)"></i>Delta</li><li><i class="area" style="--c: var(--mpc)"></i>Band</li><li><i style="--c: var(--mpc)"></i>Shares held</li></ul>
+          <div class="scroll"><table id="lab-table"></table></div>
+        </div>
+        <div>
+          <p class="ttl">4,000 months <span>· how good is each band width?</span></p>
+          <div class="plot" id="lab-risk"></div>
+          <p class="ttl" id="lab-hist-ttl"></p>
+          <div class="plot" id="lab-hist"></div>
+          <p class="cap"><b>The score.</b> Entropic risk, <span class="itex" data-tex="\rho_a = \tfrac{1}{a}\log \mathbb{E}\big[e^{-a\,\mathrm{P\&amp;L}}\big]">(1/a) log E[e^(−a·P&amp;L)]</span>, is a log-sum-exp over losses: for small a it is minus the average P&amp;L, for large a it approaches the worst loss. Minus the risk is the <b>certainty equivalent</b>: the sure amount worth the same as the gamble.</p>
+        </div>
+      </div></div>
+    </div>
+    <div class="take"><b>Takeaway</b><p>There is a best band width, and it grows with the cost. But a constant width is only the simplest band. The best one changes with the price and the days left. Finding that function is the rest of this page.</p></div>
+  </div>
+</section>
+
+<!-- 04 -->
+<section class="ch alt" id="c4">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="no">Chapter 04 · Theory</p><h2>The same problem, written as control</h2></div>
+      <div class="intro"><p>You have now seen every ingredient. Written down, it is a finite-horizon stochastic control problem with 21 steps, a known reference to track (delta), exogenous noise, and an L1 cost on changing the control. L1 costs create dead zones, as in the lasso: that is why the optimal policy is a band.</p></div>
+    </div>
+    <div class="mdp" role="list">
+      <div role="listitem"><span class="k">Noise w<sub>t</sub></span><span class="s">The market</span><p>Tomorrow's price move and volatility. Simulated from a model, or replayed from history.</p></div>
+      <div role="listitem"><span class="k">State x<sub>t</sub></span><span class="s">What we see</span><p>Price S<sub>t</sub>, volatility σ̂<sub>t</sub>, shares held q<sub>t</sub>, cash c<sub>t</sub>, days left.</p></div>
+      <div role="listitem" class="act"><span class="k">Action u<sub>t</sub></span><span class="s">Shares to hold</span><p>Between 0 and 1 share, until tomorrow. Chosen by the policy π.</p></div>
+      <div role="listitem"><span class="k">Dynamics</span><span class="s">Known and smooth</span><p>Cash pays for the shares plus λ per dollar traded. Our trades do not move prices.</p></div>
+      <div role="listitem"><span class="k">Objective</span><span class="s">One score at the end</span><p>Entropic risk of the final P&amp;L. No reward before the last day.</p></div>
+    </div>
+    <div class="cols" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 32px clamp(24px, 4vw, 72px)">
+      <div>
+        <p class="ttl">The model in three equations</p>
+        <div>
+          <div class="eq"><div class="tex" data-tex="q_{t+1} = u_t, \quad c_{t+1} = e^{r\Delta t}\big(c_t - (u_t - q_t)S_t - \lambda\lvert u_t - q_t\rvert S_t\big)">q(t+1) = u(t), c(t+1) = e^(rΔt)(c − (u − q)S − λ|u − q|S)</div><span class="n">(1)</span></div>
+          <div class="eq"><div class="tex" data-tex="\mathrm{P\&amp;L} = c_N + q_N S_N - \lambda\lvert q_N\rvert S_N - (S_N - K)^+">P&amp;L = c(N) + q(N)S(N) − λ|q(N)|S(N) − (S(N) − K)⁺</div><span class="n">(2)</span></div>
+          <div class="eq"><div class="tex" data-tex="\min_{\pi}\; \rho_a(\mathrm{P\&amp;L}) = \tfrac{1}{a}\log \mathbb{E}\big[e^{-a\,\mathrm{P\&amp;L}}\big], \quad u_t = \pi_t(S_{0:t}, \hat\sigma_{0:t}, q_t)">min over π of (1/a) log E[e^(−a·P&amp;L)]</div><span class="n">(3)</span></div>
+        </div>
+        <p class="eqnote">(1) Shares and cash from one day to the next; c<sub>0</sub> is the premium and q<sub>0</sub> = 0. (2) At expiry we sell the shares and pay the promise. (3) Every method on this page minimizes this same number, using only what is known on day t.</p>
+        <p class="eqnote"><strong>Why this matters for learning:</strong> because our trades do not move prices, Eq. (2) is a differentiable function of the actions. We can backpropagate through a whole month. Chapter 08 shows how much that is worth.</p>
+      </div>
+      <div>
+        <p class="ttl">Finance ↔ control and RL</p>
+        <div class="scroll"><table class="words">
+          <thead><tr><th>Finance says</th><th>It means</th><th>You would say</th></tr></thead>
+          <tbody>
+            <tr><td>Premium</td><td>Cash received today for the promise</td><td>Initial state c<sub>0</sub></td></tr>
+            <tr><td>Volatility</td><td>How much the price moves</td><td>Noise scale</td></tr>
+            <tr><td>Black–Scholes</td><td>A random-walk model with a pricing formula</td><td>A known simulator; the value function without costs</td></tr>
+            <tr><td>Delta</td><td>Value change per $1 of stock</td><td>A gradient; the optimal action when trading is free</td></tr>
+            <tr><td>Gamma</td><td>Delta change per $1 of stock</td><td>Curvature: how fast the reference moves</td></tr>
+            <tr><td>Transaction cost</td><td>A fee per dollar traded</td><td>An L1 penalty on control changes</td></tr>
+            <tr><td>No-trade band</td><td>Do nothing near delta</td><td>A dead zone; the policy is a clip</td></tr>
+            <tr><td>P&amp;L</td><td>Final profit and loss</td><td>The return of the episode</td></tr>
+            <tr><td>Entropic risk</td><td>Big losses count more</td><td>Risk-sensitive control; log-sum-exp</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 -->
+<section class="ch" id="c5">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="no">Chapter 05 · Methods</p><h2>Four ways to find the band</h2></div>
+      <div class="intro"><p>All four answer the same question (how many shares to hold until tomorrow) for the same objective. They differ in what they need: a formula, an exact model, a simulator, or data. Select one to see how it works.</p><p>The baseline is <strong>daily delta</strong>: ignore the costs and trade back to delta every day.</p></div>
+    </div>
+    <div class="solver-tabs" id="solver-tabs">
+      <button type="button" data-k="ww" style="--c: var(--ww)"><b>Whalley–Wilmott</b><span>A formula from 1997</span></button>
+      <button type="button" data-k="dp" style="--c: var(--dp)"><b>Dynamic programming</b><span>The exact answer</span></button>
+      <button type="button" data-k="mpc" style="--c: var(--mpc)"><b>MPC</b><span>Plan again every day</span></button>
+      <button type="button" data-k="nn" style="--c: var(--nn)"><b>Deep hedging</b><span>Learn it once</span></button>
+    </div>
+    <div class="solver" data-k="ww">
+      <div><h3>Whalley–Wilmott: a formula</h3><p>For very small costs and continuous trading, the best band has a closed form: stay within a fixed distance of delta, wider where gamma is large (delta moves fast there, so chasing it is expensive).</p><p><strong>The catch:</strong> it assumes you can trade at any instant. We trade once a day, and in one day delta moves about as far as this band is wide.</p>
+        <dl class="facts"><dt>Needs</dt><dd>Only the formula</dd><dt>Training</dt><dd>None</dd><dt>Per decision</dt><dd>One evaluation</dd><dt>Reference</dt><dd>[1]</dd></dl></div>
+      <div><p class="ttl">The band</p><div class="eq"><div class="tex" data-tex="\lvert u_t - \Delta_t\rvert \le \Big(\tfrac{3}{2}\,e^{-r\tau}\,\frac{\lambda S_t \Gamma_t^{2}}{a}\Big)^{1/3}">|u − Δ| ≤ (3/2 · e^(−rτ) · λSΓ²/a)^(1/3)</div><span class="n">(4)</span></div><p class="eqnote">Δ<sub>t</sub> and Γ<sub>t</sub> are the Black–Scholes delta and gamma, τ the time to expiry, λ the cost rate, a the risk aversion. The cube root means the band shrinks slowly as costs fall.</p></div>
+    </div>
+    <div class="solver" data-k="dp" hidden>
+      <div><h3>Dynamic programming: the exact answer</h3><p>Solve backward from the last day. With entropic risk, cash factors out of the value function, so the state is just (day, price, shares held), small enough for a grid. The result is the true optimum whenever the model is right.</p><p><strong>The catch:</strong> it needs the exact model and a small state. It is our ground truth in the simulated world, and it has no guarantee on real data.</p>
+        <dl class="facts"><dt>Needs</dt><dd>The exact model</dd><dt>Training</dt><dd>One backward pass over an 801 × 401 grid</dd><dt>Per decision</dt><dd>A table lookup</dd><dt>Reference</dt><dd>[2]</dd></dl></div>
+      <div><p class="ttl">The Bellman equation (r = 0)</p><div class="eq"><div class="tex" data-tex="\begin{aligned}\psi_t(S, q) = \min_{0\le u\le 1}\Big\{ &a\lambda S\lvert u - q\rvert\\ &+ \log \mathbb{E}\big[e^{-a u (S_{t+1} - S) + \psi_{t+1}(S_{t+1}, u)}\big]\Big\}\end{aligned}">ψ(S, q) = min over u of { aλS|u − q| + log E[exp(−a·u·(S′ − S) + ψ′(S′, u))] }</div><span class="n">(5)</span></div><p class="eqnote">ψ<sub>t</sub> is the log of the expected exponential loss still to come; ψ<sub>N</sub> = a((S − K)<sup>+</sup> + λ|q|S). The expectation term is convex in u and the cost term is a V centred on q, so the minimizer is a clip of q to an interval: a band.</p></div>
+    </div>
+    <div class="solver" data-k="mpc" hidden>
+      <div><h3>Model predictive control: plan, act, repeat</h3><ol><li>Simulate <strong>1,024 possible futures</strong> from today to expiry.</li><li>Choose three numbers by gradient descent through the simulated P&amp;L: today's trade, and a band (shift b, half-width w) for all the remaining days.</li><li>Make today's trade only. Tomorrow, start over from what really happened.</li></ol><p><strong>The catch:</strong> an optimization at every decision (about 10 ms), and the plan is only as good as the simulator.</p>
+        <dl class="facts"><dt>Needs</dt><dd>A model it can simulate</dd><dt>Training</dt><dd>None</dd><dt>Per decision</dt><dd>≈ 10 ms of planning</dd><dt>References</dt><dd>[3, 4]</dd></dl></div>
+      <div><p class="ttl">The plan solved each day</p><div class="eq"><div class="tex" data-tex="\begin{aligned}&\min_{u_t,\,b,\,w\ge 0}\; \tfrac{1}{a}\log \tfrac{1}{M}\sum_{m=1}^{M} e^{-a\,\mathrm{P\&amp;L}^{(m)}}\\[4pt] &u_k^{(m)} = \operatorname{clip}\big(q_k^{(m)},\, \Delta_k^{(m)} + b - w,\, \Delta_k^{(m)} + b + w\big)\ \text{for } k > t\end{aligned}">min over (u, b, w) of the sample entropic risk, with future actions clipped to the band</div><span class="n">(6)</span></div><p class="eqnote">A sample average of Eq. (3) over M simulated paths. Planning a band for the future, instead of 20 free actions, keeps the plan honest: tomorrow's self will also face costs.</p></div>
+    </div>
+    <div class="solver" data-k="nn" hidden>
+      <div><h3>Deep hedging: learn the band once</h3><p>A small network reads the market state and outputs <strong>two numbers: how far below and how far above delta</strong> we may drift. The policy clips the current shares to that interval, so “do nothing inside the band” is built into the architecture.</p><p>Training plays whole months, computes the entropic risk of the batch, and backpropagates through every day of every month.</p><p><strong>The catch:</strong> it learns whatever the training data contains, including trends that may not last.</p>
+        <dl class="facts"><dt>Needs</dt><dd>Data or a simulator</dd><dt>Training</dt><dd>3,000 Adam steps, batches of 1,024 months</dd><dt>Per decision</dt><dd>One forward pass</dd><dt>References</dt><dd>[5, 6]</dd></dl></div>
+      <div><p class="ttl">The policy network</p>
+        <svg class="net" viewBox="0 0 560 210" role="img" aria-label="Four inputs feed two hidden layers of 32 units, which output a lower and an upper band width; the shares held are clipped to the band.">
+          <g fill="none" stroke="#bfc5cf" stroke-width="1"><path d="M118 36 L196 105 M118 82 L196 105 M118 128 L196 105 M118 174 L196 105"/><path d="M252 105 H292 M348 105 H388"/><path d="M388 105 L420 70 M388 105 L420 140"/><path d="M476 70 L506 100 M476 140 L506 110"/></g>
+          <g><text x="112" y="40" text-anchor="end">log(S/K)</text><text x="112" y="86" text-anchor="end">√τ</text><text x="112" y="132" text-anchor="end">volatility σ̂</text><text x="112" y="178" text-anchor="end">delta Δ</text></g>
+          <rect x="196" y="60" width="56" height="90" rx="8" fill="#0e1116"/><rect x="292" y="60" width="56" height="90" rx="8" fill="#0e1116"/>
+          <text x="224" y="110" text-anchor="middle" style="fill: #fff">32</text><text x="320" y="110" text-anchor="middle" style="fill: #fff">32</text>
+          <text x="224" y="168" text-anchor="middle" class="m">ReLU</text><text x="320" y="168" text-anchor="middle" class="m">ReLU</text>
+          <rect x="420" y="54" width="56" height="32" rx="8" fill="#fff" stroke="#d9480f" stroke-width="1.5"/><rect x="420" y="124" width="56" height="32" rx="8" fill="#fff" stroke="#d9480f" stroke-width="1.5"/>
+          <text x="448" y="75" text-anchor="middle">ℓ ≥ 0</text><text x="448" y="145" text-anchor="middle">h ≥ 0</text>
+          <text x="448" y="109" text-anchor="middle" class="m">softplus</text>
+          <rect x="506" y="88" width="50" height="34" rx="8" fill="#d9480f"/><text x="531" y="110" text-anchor="middle" style="fill: #fff">clip</text>
+          <text x="531" y="140" text-anchor="middle" class="m">shares q</text>
+        </svg>
+        <div class="eq"><div class="tex" data-tex="\begin{aligned}&u_t = \operatorname{clip}\big(q_t,\ \Delta_t - \ell_\phi(x_t),\ \Delta_t + h_\phi(x_t)\big)\\[4pt] &\min_\phi\; \tfrac{1}{a}\log \tfrac{1}{B}\sum_{i=1}^{B} e^{-a\,\mathrm{P\&amp;L}^{(i)}(\phi)}\end{aligned}">u = clip(q, Δ − ℓ(x), Δ + h(x)); minimize the batch entropic risk over the weights φ</div><span class="n">(7)</span></div>
+        <p class="eqnote">Eqs. (6) and (7) minimize the same sample average. MPC minimizes it over three numbers every day; deep hedging over the network's weights, once. We also train a free MLP (delta plus a learned correction) that has to discover the band without help.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 06 -->
+<section class="ch alt" id="c6">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="no">Chapter 06 · Results</p><h2>In the model world, both find the optimal band</h2></div>
+      <div class="intro"><p>First a world where the truth is known: prices simulated from Black–Scholes (σ = 20%), so dynamic programming gives the exact optimum. Every method is scored on the same <span class="num">20,476</span> months it has never seen.</p></div>
+    </div>
+
+    <h3 class="sub">Where does each method stop trading?</h3>
+    <div class="stage">
+      <div class="rail">
+        <p class="try"><b>Try it</b>Set the cost to 0: every band collapses onto delta. Raise it and the bands open. Then move toward expiry.</p>
+        <div class="field"><span class="lab">Trading cost (bps)</span><div class="seg" id="band-cost"></div></div>
+        <div class="field"><label for="band-left">Days to expiry <output id="band-left-out"></output></label><input type="range" id="band-left" min="1" max="21" step="1" value="10"></div>
+        <div class="field"><span class="lab">Show</span><div class="chips" id="band-show"></div></div>
+        <p class="cap"><b>How to read it.</b> The y-axis is shares held minus delta. Between a method's two lines it does not trade. The shaded region is the exact optimum. MPC has no explicit band, so we ask it where it would trade to from 0 and from 1 share; its lines are jagged because each point is a fresh plan over random futures.</p>
+      </div>
+      <div class="viz"><p class="ttl">No-trade bands <span>· how far the shares held may drift from delta</span></p><div class="plot" id="band-plot"></div>
+        <p class="cap"><b>Fig. 1. MPC and the learned band trace the optimal band. Whalley–Wilmott's is far too wide,</b> because its formula assumes continuous trading.</p></div>
+    </div>
+
+    <h3 class="sub">How far from optimal, at every cost?</h3>
+    <div class="stage flip">
+      <div class="viz"><p class="ttl">Gap to the exact optimum <span>· extra entropic risk, log scale, 95% bootstrap intervals; lower is better</span></p><div class="plot" id="gap-plot"></div>
         <ul class="legend" id="gap-legend"></ul>
-        <div class="plot" id="gap-plot"></div>
+        <p class="cap"><b>Fig. 2. At every cost, MPC and the learned band stay within a few thousandths of a dollar of the optimum.</b> Whalley–Wilmott is worse than daily delta at 2–5 bps, ties it at 10 and beats it only at 20.</p></div>
+      <div class="rail">
+        <div class="field"><span class="lab">Scoreboard at (bps)</span><div class="seg" id="gap-cost"></div></div>
+        <div class="scroll"><table id="gap-table"></table></div>
+        <p class="cap">Gap: extra risk over exact DP, in $ per option on $100 of stock. Closed: share of daily delta's gap removed. Trades and costs are per option.</p>
       </div>
-      <div style="display:grid; gap:8px; min-width:0">
-        <p class="tabno">Table 1. Out of sample at <span class="num" id="cost-name">10 bps</span></p>
-        <div class="scroll"><table class="data" id="risk-table"></table></div>
-        <p class="byline" id="risk-note"></p>
+    </div>
+
+    <h3 class="sub">Watch them trade the same month</h3>
+    <div class="stage">
+      <div class="rail">
+        <div class="field"><span class="lab">Month</span><div class="seg" id="rep-path" style="flex-direction: column"></div></div>
+        <div class="field"><span class="lab">Trading cost (bps)</span><div class="seg" id="rep-cost"></div></div>
+        <div class="field"><span class="lab">Policies</span><div class="chips" id="rep-show"></div></div>
+        <div class="scroll"><table id="rep-table"></table></div>
       </div>
+      <div class="viz"><p class="ttl">Stock price</p><div class="plot" id="rep-spot"></div><p class="ttl">Shares held <span>· every vertical jump is a trade; dashed gray is delta</span></p><div class="plot" id="rep-pos"></div>
+        <p class="cap"><b>Fig. 3. DP, MPC and the learned band make nearly the same trades,</b> on about 15 of the 21 days. One month is an anecdote; the scoreboard above averages over all of them.</p></div>
     </div>
-    <figcaption><span class="figno">Fig. 2.</span> <strong>At every cost, MPC and the learned band stay within a few thousandths of the optimum; Whalley–Wilmott is no better than daily delta below 20 bps.</strong> Extra entropic risk over the exact DP policy on <span class="num" data-bind="nTest">20,476</span> unseen paths (log scale), with paired bootstrap 95% intervals. MPC is slightly closer at 0–2 bps, the learned band at 5 bps and above. Whalley–Wilmott is worse than daily delta hedging at 2–5 bps, ties it at 10 and beats it only at 20 bps. The shaded column is the cost shown in Table 1.</figcaption>
-  </figure>
+  </div>
 </section>
 
-<section aria-labelledby="h-loop">
-  <div class="prose">
-    <p class="eyebrow">3.2 · Closed loop · interactive</p>
-    <h2 id="h-loop">The same policies, one path at a time</h2>
-    <p>Pick a market path from the test set and a cost, and watch each policy's position over the option's life. The dashed line is delta, which the daily delta hedge holds exactly. Trades are the vertical jumps.</p>
-  </div>
-  <figure>
-    <div class="controls">
-      <div class="control"><span class="label" id="lbl-path">Market path</span><div class="seg" id="path" role="group" aria-labelledby="lbl-path"></div></div>
-      <div class="control"><span class="label" id="lbl-cost2">Trading cost</span><div class="seg" id="cost2" role="group" aria-labelledby="lbl-cost2"></div></div>
+<!-- 07 -->
+<section class="ch" id="c7">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="no">Chapter 07 · Results</p><h2>On real stocks, planning is steady and learning swings</h2></div>
+      <div class="intro"><p>Now real daily prices: SPY, Coca-Cola (KO), Johnson &amp; Johnson (JNJ) and Apple (AAPL). Everything is fit, trained or tuned on data <strong>before 2019</strong> and tested on a call sold every five trading days from <strong>2019 to 2025</strong> (348 per stock).</p><p>There is no exact optimum here, so the yardstick is daily delta. The planners (DP and MPC) still believe in plain Black–Scholes. The learned policies train on each stock's history, or on a GJR-GARCH simulator fitted to it.</p></div>
     </div>
-    <ul class="legend" id="loop-legend"></ul>
-    <div class="plot" id="loop-spot"></div>
-    <div class="plot" id="loop-pos"></div>
-    <div class="scroll"><table class="data" id="loop-table"></table></div>
-    <figcaption><span class="figno">Fig. S1.</span> <strong>DP, MPC and the learned band trade on about 15 of 21 days and stay close to delta.</strong> Whalley–Wilmott trades least and lets its position drift furthest from delta. One path is an anecdote; Fig. 2 and Table 1 average over every test path.</figcaption>
-  </figure>
-</section>
 
-<section aria-labelledby="h-real">
-  <div class="prose">
-    <p class="eyebrow">3.3 · Real data · interactive</p>
-    <h2 id="h-real">Four real stocks, 2019–2025, never seen in training</h2>
-    <p>Real daily prices of SPY, Coca-Cola, Johnson &amp; Johnson and Apple. The options are synthetic (Yahoo has no historical option prices): SPY options are priced at VIX, the stocks at their trailing 21-day realized volatility. The test set is a one-month call started every five trading days from 2019 to 2025, about <span class="num" data-bind="realN">350</span> per stock. Nothing is fit, trained or tuned on it.</p>
-    <p>The planners (DP and MPC) plan with a plain Black–Scholes model at the pricing volatility, with the interest rate as the drift: they do not know the real dynamics. The learned policies train on each stock's history before 2019 (from 2005 for SPY, 1990 for the others), or on a GJR-GARCH model [8] fitted to it. Everyone minimizes entropic risk with a = 0.3 (with a = 1, a single bad month would decide the score).</p>
-  </div>
-  <figure>
-    <ul class="legend" id="forest-legend"></ul>
-    <div class="panels" id="forest"></div>
-    <details class="numbers">
-      <summary>Numbers behind Fig. 3</summary>
-      <div class="scroll"><table class="data" id="real-overview"></table></div>
-    </details>
-    <figcaption><span class="figno">Fig. 3.</span> <strong>The planners give the steadiest gains; the learned policies swing from best to worst.</strong> Certainty-equivalent gain over daily delta hedging ($ per $100 of stock, a = 0.3; right of zero is better) with its 95% paired block-bootstrap interval; filled markers: the interval excludes zero. DP and MPC improve on daily delta on SPY, KO and JNJ (significantly on KO and JNJ) and tie it on AAPL, although they plan with a plain Black–Scholes model. The learned policies learned how many shares to hold from their training years: on AAPL, which kept rising (19% a year before 2019, 33% after), they held more stock than delta and earned the trend; on SPY they held about 0.1 share less, which helped in the 2020 crash and cost in the rally.</figcaption>
-  </figure>
-  <figure>
-    <div class="controls">
-      <div class="control"><span class="label" id="lbl-asset">Stock</span><div class="seg" id="asset" role="group" aria-labelledby="lbl-asset"></div></div>
-      <div class="control"><label class="label" for="real-ep">Option sold on</label><select id="real-ep"></select></div>
+    <div class="stage">
+      <div class="rail">
+        <p class="try"><b>How to read it</b>Each row is a policy. The dot is its gain over daily delta; the line is the 95% interval. Right of zero is better. A filled dot means the interval excludes zero.</p>
+        <ul class="legend" id="forest-legend" style="flex-direction: column; gap: 8px"></ul>
+        <p class="cap">Gain in certainty equivalent, $ per option on $100 of stock, risk aversion a = 0.3. Paired block bootstrap.</p>
+      </div>
+      <div class="viz"><div class="matrix" id="forest"></div>
+        <p class="cap"><b>Fig. 4. The planners gain on SPY, KO and JNJ (significantly on KO and JNJ) with the narrowest intervals. The learned policies range from best (AAPL) to worst (SPY).</b> They learned how many shares to hold from their training years: on AAPL, which kept rising, they held more than delta and earned the trend, not a better hedge.</p></div>
     </div>
-    <ul class="legend" id="real-legend"></ul>
-    <div class="plot" id="real-spot"></div>
-    <div class="plot" id="real-pos"></div>
-    <div class="scroll"><table class="data" id="real-ep-table"></table></div>
-    <figcaption><span class="figno">Fig. S2.</span> <strong>One option at a time.</strong> The list starts with the five test options where daily delta hedging lost the most, then two typical months. DP and MPC hold a band around delta and trade about half as often; the learned band carries the tilt it learned from its training years (above delta on AAPL, below it on SPY).</figcaption>
-  </figure>
-  <figure>
-    <p class="tabno">Table 2. All test options, <span id="real-name">SPY</span></p>
-    <div class="scroll"><table class="data" id="real-table"></table></div>
-    <figcaption>Risk is the entropic risk with a = 0.3 (minus the certainty equivalent; lower is better). The gain over daily delta, CVaR (the average of the worst 5% of options), std and mean P&amp;L are in $ per $100 of stock; trades and costs are per option. Bold gain: its 95% block-bootstrap interval excludes zero.</figcaption>
-  </figure>
-</section>
 
-<section aria-labelledby="h-grad">
-  <div class="prose">
-    <p class="eyebrow">3.4 · Why not plain RL?</p>
-    <h2 id="h-grad">Differentiate through the P&amp;L instead of guessing</h2>
-    <p>Both MPC and deep hedging improve a policy by differentiating the simulated P&amp;L: our trades do not move prices, so the P&amp;L is a differentiable function of the positions (the <em>pathwise</em> gradient). Policy-gradient methods such as REINFORCE and PPO instead estimate the gradient from which random actions happened to come with good outcomes (the <em>score function</em>). Both are unbiased estimates of the same gradient, computed here on the same episodes and noise.</p>
-  </div>
-  <figure>
-    <div class="controls">
-      <div class="control"><span class="label" id="lbl-noise">Exploration noise</span><div class="seg" id="noise" role="group" aria-labelledby="lbl-noise"></div></div>
+    <h3 class="sub">Every metric, every benchmark</h3>
+    <p>Risk is the objective, but a hedger also watches the spread, the worst months and the running costs. Pick a metric and compare all five benchmarks side by side.</p>
+    <div class="stage">
+      <div class="rail">
+        <div class="field"><span class="lab">Metric</span><div class="seg" id="bx-metric" style="flex-direction: column"></div></div>
+        <p class="cap">Dot: the metric for one policy. Box and whiskers: how much it would move with another test sample (50% and 95%). Vertical line: the reference policy (exact DP in the model world, daily delta on real stocks). Filled dot: the 95% interval misses the reference.</p>
+      </div>
+      <div class="viz"><div class="matrix" id="bx-panels"></div>
+        <p class="cap"><b>Fig. 5. The full output of the backtester at 10 bps.</b> In the model world the bands match the exact DP on every metric, not only the one they optimize. On real stocks the planners have the narrowest boxes.</p></div>
     </div>
-    <ul class="legend" id="grad-legend"></ul>
-    <div class="split" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr))">
-      <div style="display:grid; gap:6px; min-width:0"><h3 style="font-size:1rem">Gradient error at the initial policy</h3><div class="plot" id="grad-err"></div></div>
-      <div style="display:grid; gap:6px; min-width:0"><h3 style="font-size:1rem">Training with each estimator</h3><div class="plot" id="grad-curve"></div></div>
+
+    <h3 class="sub">Replay a real month</h3>
+    <div class="stage">
+      <div class="rail">
+        <div class="field"><span class="lab">Stock</span><div class="seg" id="real-asset"></div></div>
+        <div class="field"><label for="real-ep">Option sold on</label><select id="real-ep"></select></div>
+        <div class="field"><span class="lab">Policies</span><div class="chips" id="real-show"></div></div>
+        <div class="scroll"><table id="real-table"></table></div>
+      </div>
+      <div class="viz"><p class="ttl">Stock price <span>· rescaled to $100 on the day the option is sold</span></p><div class="plot" id="real-spot"></div><p class="ttl">Shares held <span>· dashed gray is delta</span></p><div class="plot" id="real-pos"></div>
+        <p class="cap"><b>Fig. 6. One real option at a time.</b> The list starts with the five months where daily delta lost the most, then two typical months. The learned band carries a tilt from its training years: above delta on AAPL, below it on SPY.</p></div>
     </div>
-    <figcaption><span class="figno">Fig. 4.</span> <strong>With the same number of episodes, the pathwise gradient is about <span class="num" data-bind="gradRatio">22</span>× more accurate</strong> at 0.01 shares of exploration (<span class="num" data-bind="gradRatioB">9</span>× at 0.05), so the score function needs roughly <span class="num" data-bind="gradRatio2">480</span>× more episodes for the same accuracy (<span class="num" data-bind="gradRatio2B">80</span>×); errors at a batch of 1,024 episodes. With the same optimizer and batch, pathwise training improves steadily while REINFORCE barely moves from where it started (exploration 0.01).</figcaption>
-  </figure>
-</section>
-
-<section aria-labelledby="h-checks">
-  <div class="prose">
-    <p class="eyebrow">4 · Verification</p>
-    <h2 id="h-checks">How we checked the numbers</h2>
-    <p>Every figure on this page comes from the repository's backtester, the same code the tests exercise (<code>uv run pytest</code>, about 30 seconds, no network).</p>
-  </div>
-  <div class="checks" id="checks"></div>
-</section>
-
-<section aria-labelledby="h-limits">
-  <div class="prose">
-    <p class="eyebrow">5 · Limitations</p>
-    <h2 id="h-limits">What this does not show</h2>
-    <ul>
-      <li><strong>Synthetic options.</strong> Real data gives real price paths, but option prices come from Black–Scholes at VIX or realized volatility. Real quotes would add a smile, a bid-ask spread on the option, and different vegas.</li>
-      <li><strong>A simple model for the planners.</strong> On real data DP and MPC plan with Black–Scholes at the pricing volatility. MPC can plan with any simulator (it already does GJR-GARCH); a better market model is the obvious next step.</li>
-      <li><strong>Compute per decision.</strong> MPC solves an optimization every day (about 10 ms for 1,024 scenarios); a trained network answers in microseconds. Training is the learned policy's up-front cost.</li>
-      <li><strong>Price taker.</strong> Our trades never move prices. That is reasonable for one option on SPY, not for a large book.</li>
-      <li><strong>Thin tails in the test period.</strong> The worst test months come from a few events (early 2020, March 2025), so the real-data intervals are wide.</li>
-      <li><strong>The ground truth needs the model.</strong> The exact optimum is only available in the Black–Scholes world; on real data we can compare methods, not measure their distance to the best.</li>
-    </ul>
   </div>
 </section>
 
-<section aria-labelledby="h-repro">
-  <div class="prose">
-    <p class="eyebrow">6 · Reproduce</p>
-    <h2 id="h-repro">Everything above, from a clean checkout</h2>
+<!-- 08 -->
+<section class="ch alt" id="c8">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="no">Chapter 08 · For the RL reader</p><h2>Why not REINFORCE or PPO?</h2></div>
+      <div class="intro"><p>Policy-gradient RL treats the environment as a black box: perturb the actions, see which perturbations came with good outcomes (the <strong>score-function</strong> gradient). Here the environment is not a black box. The P&amp;L is a formula, so we differentiate it directly (the <strong>pathwise</strong> gradient). Both estimate the same gradient without bias. They differ in noise.</p></div>
+    </div>
+    <div class="stage">
+      <div class="rail">
+        <div class="field"><span class="lab">Exploration noise (shares)</span><div class="seg" id="grad-noise"></div></div>
+        <div class="stats"><div class="stat"><span class="k">Less noise</span><span class="v" id="grad-ratio"></span></div><div class="stat"><span class="k">Fewer episodes</span><span class="v" id="grad-ratio2"></span></div></div>
+        <p class="say" id="grad-text" style="min-height: 0"></p>
+        <div><div class="eq"><div class="tex" data-tex="\nabla_\phi J = \mathbb{E}\big[\nabla_\phi\, \ell(\mathrm{P\&amp;L}(\phi))\big]">pathwise: E[∇ loss(P&amp;L(φ))]</div><span class="n">pathwise</span></div>
+        <div class="eq"><div class="tex" data-tex="\nabla_\phi J = \mathbb{E}\big[\ell(\mathrm{P\&amp;L})\, \nabla_\phi \log \pi_\phi(u \mid x)\big]">score: E[loss · ∇ log π(u | x)]</div><span class="n">score</span></div></div>
+      </div>
+      <div class="viz"><div class="cols">
+        <div><p class="ttl">Gradient error at the starting policy <span>· relative error, log–log</span></p><div class="plot" id="grad-err"></div></div>
+        <div><p class="ttl">Training with each estimator <span>· validation risk, same optimizer and batch</span></p><div class="plot" id="grad-curve"></div></div>
+      </div>
+      <ul class="legend"><li><i style="--c: var(--nn)"></i>Pathwise (deep hedging, MPC)</li><li><i style="--c: var(--mlp)"></i>Score function (REINFORCE)</li></ul>
+      <p class="cap"><b>Fig. 7. With the same episodes, the pathwise gradient is 9–22× more accurate,</b> so the score function needs roughly 80–480× more episodes. Trained with it, the policy barely leaves its starting point.</p></div>
+    </div>
+    <div class="take"><b>Takeaway</b><p>When the dynamics are known and differentiable, use them. Model-free RL pays a large price for an assumption this problem does not need.</p></div>
   </div>
-  <pre>uv sync
-uv run pytest                                             # ~30 s
-uv run train.py    --config configs/gbm_bench.json        # learned policies, ~1 min each
-uv run backtest.py --config configs/gbm_bench.json --workers 10   # everyone out of sample (MPC: ~25 min)
-uv run train.py    --config configs/spy_bench.json        # same for spy, ko, jnj, aapl
-uv run backtest.py --config configs/spy_bench.json --workers 10
+</section>
+
+<!-- 09 -->
+<section class="ch" id="c9">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="no">Chapter 09 · Trust</p><h2>Checks, limits and code</h2></div>
+      <div class="intro"><p>Every number on this page comes from the repository's backtester, the same code its tests exercise.</p></div>
+    </div>
+    <p class="ttl">How we checked the numbers</p>
+    <div class="cards" id="checks"></div>
+    <p class="ttl">What this does not show</p>
+    <div class="cards">
+      <div class="card no"><h4>Synthetic options</h4><p>Stock prices are real, but option prices and deltas come from Black–Scholes at VIX or realized volatility. Real quotes add a smile and an option bid-ask spread.</p></div>
+      <div class="card no"><h4>A simple model for the planners</h4><p>On real data DP and MPC plan with Black–Scholes. MPC can plan with any simulator; a better market model is the obvious next step.</p></div>
+      <div class="card no"><h4>Few bad months</h4><p>The worst test months come from a handful of events (early 2020, March 2025), so the real-data intervals are wide.</p></div>
+      <div class="card no"><h4>Price taker, stock only</h4><p>Our trades never move prices, and we hedge with the stock alone. Reasonable for one option on SPY, not for a large book.</p></div>
+    </div>
+    <p class="ttl">Reproduce</p>
+    <pre><span class="c"># learned policies, then everyone out of sample, then the gradient study</span>
+uv sync &amp;&amp; uv run pytest
+uv run train.py    --config configs/gbm_bench.json
+uv run backtest.py --config configs/gbm_bench.json --workers 10
 uv run train.py    --config configs/gbm_bench.json --gradients
-uv run make_site.py                                       # this page's data (cached; ~2.5 h the first time)</pre>
-</section>
-
-<section aria-labelledby="h-figures" id="s-figures" class="noprint">
-  <div class="prose">
-    <p class="eyebrow">Poster figures</p>
-    <h2 id="h-figures">Static versions, as printed on the poster</h2>
-    <p>The same results as Figs. 1–4, drawn by <code>make_site.py</code> from the data behind this page. Click one for the full-resolution PNG.</p>
-  </div>
-  <div class="gallery">
-    <a href="figures/bands.png"><img src="figures/bands.png" alt="No-trade bands of DP, MPC, the learned band and Whalley–Wilmott" loading="lazy"><span class="cap"><span class="figno">Fig. 1</span> Where to stop trading · <code>bands.png</code></span></a>
-    <a href="figures/risk_vs_cost.png"><img src="figures/risk_vs_cost.png" alt="Gap to the optimal risk across trading costs" loading="lazy"><span class="cap"><span class="figno">Fig. 2</span> Gap to the optimum across costs · <code>risk_vs_cost.png</code></span></a>
-    <a href="figures/real_data.png"><img src="figures/real_data.png" alt="Gain over daily delta on SPY, KO, JNJ and AAPL" loading="lazy"><span class="cap"><span class="figno">Fig. 3</span> Four real stocks, 2019–2025 · <code>real_data.png</code></span></a>
-    <a href="figures/gradient_estimators.png"><img src="figures/gradient_estimators.png" alt="Pathwise vs score-function gradient error and learning curves" loading="lazy"><span class="cap"><span class="figno">Fig. 4</span> Pathwise vs score-function gradients · <code>gradient_estimators.png</code></span></a>
-  </div>
-</section>
-
-<section aria-labelledby="h-refs">
-  <div class="prose">
-    <h2 id="h-refs">References</h2>
-    <ol class="byline">
+<span class="c"># repeat train + backtest with spy_bench, ko_bench, jnj_bench, aapl_bench, then build this page's data</span>
+uv run make_site.py &amp;&amp; uv run make_bench.py</pre>
+    <p class="ttl">References</p>
+    <ol class="refs">
       <li>A. E. Whalley, P. Wilmott, “An asymptotic analysis of an optimal hedging model for option pricing with transaction costs,” <em>Mathematical Finance</em> 7 (1997).</li>
       <li>S. D. Hodges, A. Neuberger, “Optimal replication of contingent claims under transaction costs,” <em>Review of Futures Markets</em> 8 (1989).</li>
-      <li>A. Bemporad, L. Bellucci, T. Gabbriellini, “Dynamic option hedging via stochastic model predictive control based on scenario simulation,” <em>Quantitative Finance</em> 14 (2014), extended to transaction costs in <em>International Journal of Robust and Nonlinear Control</em> (2017).</li>
+      <li>A. Bemporad, L. Bellucci, T. Gabbriellini, “Dynamic option hedging via stochastic model predictive control based on scenario simulation,” <em>Quantitative Finance</em> 14 (2014).</li>
       <li>J. A. Primbs, “Dynamic hedging of basket options under proportional transaction costs using receding horizon control,” <em>International Journal of Control</em> 82 (2009).</li>
       <li>S. Imaki, K. Imajo, K. Ito, K. Minami, K. Nakagawa, “No-transaction band network,” arXiv:2103.01775 (2021).</li>
       <li>H. Buehler, L. Gonon, J. Teichmann, B. Wood, “Deep hedging,” <em>Quantitative Finance</em> 19 (2019).</li>
@@ -524,468 +614,12 @@ uv run make_site.py                                       # this page's data (ca
     </ol>
   </div>
 </section>
-
+<footer><div class="wrap"><span>IFT 6162 · Université de Montréal · Fall 2026</span><span>Chapters 01–03 are simulated in your browser. Chapters 06–08 show precomputed runs from the repository.</span></div></footer>
 </main>
-<footer>Figures are drawn from precomputed runs in <code>data.js</code>, written by <code>make_site.py</code>.</footer>
-<script src="data.js"></script>
-<script>
-(() => {
-  const D = window.SITE_DATA;
-  if (!D) { document.querySelector("main").insertAdjacentHTML("afterbegin", "<p class='claim'>The figure data (data.js) did not load. Run <code>uv run make_site.py</code> and open this page from the docs folder.</p>"); return; }
-  const NS = "http://www.w3.org/2000/svg";
-  const $ = (s) => document.querySelector(s);
-  const el = (tag, attrs = {}, parent) => {
-    const e = document.createElementNS(NS, tag);
-    for (const k in attrs) e.setAttribute(k, attrs[k]);
-    if (parent) parent.appendChild(e);
-    return e;
-  };
-  const h = (tag, attrs = {}, parent, text) => {
-    const e = document.createElement(tag);
-    for (const k in attrs) e.setAttribute(k, attrs[k]);
-    if (text !== undefined) e.textContent = text;
-    if (parent) parent.appendChild(e);
-    return e;
-  };
-  const fmt = (v, d = 3) => (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
-  const sgn = (v, d = 3) => (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v).toFixed(d);
-  const lin = (d0, d1, r0, r1) => { const f = (v) => r0 + (v - d0) * (r1 - r0) / (d1 - d0); f.inv = (p) => d0 + (p - r0) * (d1 - d0) / (r1 - r0); return f; };
-  const logs = (d0, d1, r0, r1) => { const a = Math.log10(d0), b = Math.log10(d1); return (v) => r0 + (Math.log10(v) - a) * (r1 - r0) / (b - a); };
-  const pathD = (xs, ys, sx, sy) => xs.map((x, i) => (i ? "L" : "M") + sx(x).toFixed(1) + "," + sy(ys[i]).toFixed(1)).join("");
-  const stepD = (ys, sx, sy) => { let d = ""; ys.forEach((y, t) => { d += (t ? "V" : "M" + sx(0).toFixed(1) + ",") + sy(y).toFixed(1) + "H" + sx(t + 1).toFixed(1); }); return d; };
-  const erf = (x) => { const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return s * y; };
-  const ncdf = (x) => 0.5 * (1 + erf(x / Math.SQRT2));
-  const bsDelta = (lm, tau, vol) => ncdf((lm + 0.5 * vol * vol * tau) / (vol * Math.sqrt(tau)));
 
-  const WHO = {
-    mpc: { name: "MPC band", cls: "mpc" }, dp: { name: "DP optimal", cls: "dp" }, learned: { name: "Learned band", cls: "learned" },
-    ww: { name: "Whalley–Wilmott", cls: "ww" }, delta: { name: "Daily delta", cls: "ref", dash: true },
-    dp_real: { name: "DP (Black–Scholes model)", cls: "dp" }, mlp: { name: "Learned MLP", cls: "mlp" },
-    learned_garch: { name: "Learned band, GARCH-trained", cls: "learned" },
-    pathwise: { name: "Pathwise (deep hedging)", cls: "learned" }, score: { name: "Score function (REINFORCE)", cls: "mlp" },
-  };
-  // real-data labels -> the method they belong to
-  const RW = { delta_daily: "delta", ww: "ww", dp: "dp_real", mpc_band: "mpc", deep_band: "learned", deep_mlp: "mlp", deep_band_garch: "learned_garch" };
-  // a point estimate's marker: filled, or hollow (an interval that includes zero); diamonds tell a variant apart
-  const mark = (svg, x, y, cls, o = {}) => {
-    const r = o.r || 4.5, a = o.open ? { class: "mk open", style: `stroke: var(--s-${cls})` } : { class: "mk f-" + cls };
-    return o.shape === "diamond"
-      ? el("path", { d: `M${x},${y - r * 1.3}L${x + r * 1.3},${y}L${x},${y + r * 1.3}L${x - r * 1.3},${y}Z`, ...a }, svg)
-      : el("circle", { cx: x, cy: y, r, ...a }, svg);
-  };
-  const keySvg = (cls, opts = {}) => {
-    const s = el("svg", { width: 22, height: 10, viewBox: "0 0 22 10", "aria-hidden": "true" });
-    if (opts.marker) { el("line", { x1: 2, x2: 20, y1: 5, y2: 5, class: "whisker c-" + cls }, s); mark(s, 11, 5, cls, { r: 3.4, shape: opts.shape }); }
-    else if (opts.area) el("rect", { x: 0, y: 1, width: 22, height: 8, rx: 2, class: "area-dp" }, s);
-    else el("line", { x1: 1, x2: 21, y1: 5, y2: 5, class: "line c-" + cls + (opts.dash ? " dash" : "") }, s);
-    return s;
-  };
-  const legend = (ul, items) => {
-    ul.replaceChildren();
-    for (const it of items) { const li = h("li", {}, ul); const k = h("span", { class: "key" }, li); k.appendChild(keySvg(it.cls, it)); h("span", {}, li, it.name); }
-  };
-  const who = (td, key) => { const w = WHO[key]; const span = h("span", { class: "who" }, td); const k = h("span", { class: "key" }, span); k.appendChild(keySvg(w.cls, w)); h("span", {}, span, w.name); };
-
-  function frame(host, o) {
-    host.replaceChildren();
-    const W = Math.max(o.minW || 280, host.clientWidth), H = o.height;
-    const m = Object.assign({ t: 10, r: 14, b: 40, l: 52 }, o.margin || {});
-    const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": o.aria || "" }, host);
-    const x0 = m.l, x1 = W - m.r, y0 = H - m.b, y1 = m.t;
-    const sx = o.xlog ? logs(o.x[0], o.x[1], x0, x1) : lin(o.x[0], o.x[1], x0, x1);
-    const sy = o.ylog ? logs(o.y[0], o.y[1], y0, y1) : lin(o.y[0], o.y[1], y0, y1);
-    for (const t of o.yTicks) {
-      el("line", { x1: x0, x2: x1, y1: sy(t), y2: sy(t), class: "grid" }, svg);
-      el("text", { x: x0 - 8, y: sy(t) + 4, "text-anchor": "end", class: "tick" }, svg).textContent = (o.yFmt || String)(t);
-    }
-    el("line", { x1: x0, x2: x1, y1: y0, y2: y0, class: "axis" }, svg);
-    for (const t of o.xTicks) el("text", { x: sx(t), y: y0 + 16, "text-anchor": "middle", class: "tick" }, svg).textContent = (o.xFmt || String)(t);
-    if (o.xLabel) el("text", { x: (x0 + x1) / 2, y: H - 6, "text-anchor": "middle", class: "alabel" }, svg).textContent = o.xLabel;
-    if (o.yLabel) el("text", { x: 12, y: (y0 + y1) / 2, transform: `rotate(-90 12 ${(y0 + y1) / 2})`, "text-anchor": "middle", class: "alabel" }, svg).textContent = o.yLabel;
-    return { svg, sx, sy, x0, x1, y0, y1, W, H };
-  }
-
-  function hover(host, f, pick, rows) {
-    const tip = h("div", { class: "tip", hidden: "" }, host);
-    const cross = el("line", { class: "cross", y1: f.y1, y2: f.y0, visibility: "hidden" }, f.svg);
-    const hit = el("rect", { x: f.x0, y: f.y1, width: f.x1 - f.x0, height: f.y0 - f.y1, fill: "transparent", tabindex: 0 }, f.svg);
-    const show = (px) => {
-      const p = pick(px); if (!p) return;
-      cross.setAttribute("x1", p.x); cross.setAttribute("x2", p.x); cross.setAttribute("visibility", "visible");
-      tip.replaceChildren(); h("div", { class: "t" }, tip, p.title);
-      for (const r of rows(p)) {
-        const row = h("div", { class: "r" }, tip);
-        const k = h("span", { class: "key", style: "width:14px" }, row); k.appendChild(keySvg(r.cls, r));
-        h("span", {}, row, r.name); h("b", {}, row, r.value);
-      }
-      tip.hidden = false;
-      const left = p.x + 14 + tip.offsetWidth > f.W ? p.x - 14 - tip.offsetWidth : p.x + 14;
-      tip.style.left = Math.max(0, left) + "px"; tip.style.top = Math.max(0, f.y1) + "px";
-    };
-    const hide = () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); };
-    hit.addEventListener("pointermove", (e) => { const r = f.svg.getBoundingClientRect(); show(e.clientX - r.left); });
-    hit.addEventListener("pointerleave", hide);
-    hit.addEventListener("focus", () => show((f.x0 + f.x1) / 2));
-    hit.addEventListener("blur", hide);
-  }
-
-  function segmented(host, options, value, onPick) {
-    host.replaceChildren();
-    const buttons = options.map((o) => {
-      const b = h("button", { type: "button", "aria-pressed": String(o.value === value) }, host, o.label);
-      b.addEventListener("click", () => { buttons.forEach((x) => x.setAttribute("aria-pressed", String(x === b))); onPick(o.value); });
-      return b;
-    });
-    return (v) => buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(options[i].value === v)));
-  }
-
-  document.querySelectorAll("[data-key]").forEach((n) => n.appendChild(keySvg(WHO[n.dataset.key].cls, WHO[n.dataset.key])));
-
-  /* ---------- state ---------- */
-  const G = D.gbm, R = D.real;
-  const state = { cost: "10", left: 10, path: 2, asset: 0, ep: 0, noise: 0.01 };
-  const costOpts = G.costs.map((c) => ({ value: String(c), label: c + " bps" }));
-  const DEFAULTS = { ...state };
-  const costSetters = [];
-  const pickCost = (c) => { state.cost = c; costSetters.forEach((f) => f(c)); renderBands(); renderGap(); renderLoop(); };
-  for (const id of ["#cost", "#cost2", "#cost3"]) costSetters.push(segmented($(id), costOpts, state.cost, pickCost));
-
-  /* ---------- headline numbers ---------- */
-  const r10 = G.risk["10"];
-  const pct = (k) => ((r10[k].entropic - r10.dp.entropic) / r10.dp.entropic * 100).toFixed(1) + "%";
-  const closed = (k) => Math.round((1 - (r10[k].entropic - r10.dp.entropic) / (r10.delta.entropic - r10.dp.entropic)) * 100) + "%";
-  const binds = { gapPct: pct("learned"), mpcPct: pct("mpc"), learnedClosed: closed("learned"), mpcClosed: closed("mpc"),
-    wwClosed: closed("ww").replace("-", "−"), nTest: G.n_test.toLocaleString("en"),
-    realN: String(Math.round(R.reduce((a, r) => a + r.n_test, 0) / R.length)) };
-  for (const [noise, sfx] of [[0.01, ""], [0.05, "B"]]) {   // score vs pathwise error at a batch of 1,024
-    const e = D.gradients.errors.filter((r) => r.noise === noise && r.batch === 1024);
-    if (e.length !== 2) continue;
-    const ratio = e.find((r) => r.estimator === "score").rel_error / e.find((r) => r.estimator === "pathwise").rel_error;
-    binds["gradRatio" + sfx] = String(Math.round(ratio)); binds["gradRatio2" + sfx] = String(Math.round(ratio * ratio / 10) * 10);
-  }
-  document.querySelectorAll("[data-bind]").forEach((n) => { if (binds[n.dataset.bind] !== undefined) n.textContent = binds[n.dataset.bind]; });
-
-  /* ---------- band explorer ---------- */
-  const lm = G.log_m;
-  let yMax = 0;
-  for (const c of G.costs) {
-    const B = G.bands[String(c)];
-    for (let k = 0; k < 21; k++) for (let i = 0; i < lm.length; i++) {
-      const d = bsDelta(lm[i], (k + 1) / 252, 0.2);
-      yMax = Math.max(yMax, Math.abs(B.dp_lo[k][i]), Math.abs(B.dp_hi[k][i]), Math.abs(B.nn_lo[k][i]), Math.abs(B.nn_hi[k][i]),
-        Math.abs(B.mpc_lo[k][i]), Math.abs(B.mpc_hi[k][i]),
-        Math.min(1, d + B.ww[k][i]) - d, d - Math.max(0, d - B.ww[k][i]));
-    }
-  }
-  yMax = Math.ceil(yMax * 20) / 20;
-  legend($("#band-legend"), [{ cls: "dp", name: "DP optimal band", area: true }, { cls: "mpc", name: "MPC band" }, { cls: "learned", name: "Learned band" }, { cls: "ww", name: "Whalley–Wilmott (a = 1)" }]);
-  const leftInput = $("#left");
-  leftInput.addEventListener("input", () => { state.left = +leftInput.value; $("#left-out").textContent = state.left + (state.left === 1 ? " day" : " days"); renderBands(); });
-
-  function renderBands() {
-    const host = $("#band-plot"), B = G.bands[state.cost], k = state.left - 1, tau = state.left / 252;
-    const delta = lm.map((v) => bsDelta(v, tau, 0.2));
-    const wwHi = delta.map((d, i) => Math.min(1, d + B.ww[k][i]) - d), wwLo = delta.map((d, i) => Math.max(0, d - B.ww[k][i]) - d);
-    const ticks = []; for (let t = -yMax; t <= yMax + 1e-9; t += yMax > 0.2 ? 0.1 : 0.05) ticks.push(+t.toFixed(2));
-    const f = frame(host, { height: 330, x: [lm[0], lm[lm.length - 1]], y: [-yMax, yMax], xTicks: [-0.1, -0.05, 0, 0.05, 0.1],
-      xFmt: (t) => t === 0 ? "at strike" : (t > 0 ? "+" : "−") + Math.abs(Math.round((Math.exp(t) - 1) * 100)) + "%",
-      yTicks: ticks, yFmt: (t) => t === 0 ? "0" : sgn(t, 2), xLabel: "spot relative to strike", yLabel: "shares held − delta",
-      aria: "No-trade bands around delta" });
-    el("line", { x1: f.x0, x2: f.x1, y1: f.sy(0), y2: f.sy(0), class: "zero" }, f.svg);
-    const area = B.dp_hi[k].map((v, i) => [lm[i], v]).concat(B.dp_lo[k].map((v, i) => [lm[i], v]).reverse());
-    el("path", { d: area.map((p, i) => (i ? "L" : "M") + f.sx(p[0]).toFixed(1) + "," + f.sy(p[1]).toFixed(1)).join("") + "Z", class: "area-dp" }, f.svg);
-    for (const ys of [wwLo, wwHi]) el("path", { d: pathD(lm, ys, f.sx, f.sy), class: "line c-ww" }, f.svg);
-    for (const ys of [B.nn_lo[k], B.nn_hi[k]]) el("path", { d: pathD(lm, ys, f.sx, f.sy), class: "line c-learned" }, f.svg);
-    for (const ys of [B.mpc_lo[k], B.mpc_hi[k]]) el("path", { d: pathD(lm, ys, f.sx, f.sy), class: "line c-mpc" }, f.svg);
-    el("text", { x: f.x1 - 4, y: f.sy(0) - 6, "text-anchor": "end", class: "note" }, f.svg).textContent = "hold exactly delta";
-    hover(host, f, (px) => {
-      const v = f.sx.inv(px); let i = 0; let best = Infinity;
-      lm.forEach((x, j) => { const d = Math.abs(x - v); if (d < best) { best = d; i = j; } });
-      return { i, x: f.sx(lm[i]), title: `spot ${sgn((Math.exp(lm[i]) - 1) * 100, 1)}% vs strike · delta ${delta[i].toFixed(2)}` };
-    }, (p) => [
-      { cls: "dp", area: true, name: "DP optimal", value: `${sgn(B.dp_lo[k][p.i], 2)} to ${sgn(B.dp_hi[k][p.i], 2)}` },
-      { cls: "mpc", name: "MPC", value: `${sgn(B.mpc_lo[k][p.i], 2)} to ${sgn(B.mpc_hi[k][p.i], 2)}` },
-      { cls: "learned", name: "Learned", value: `${sgn(B.nn_lo[k][p.i], 2)} to ${sgn(B.nn_hi[k][p.i], 2)}` },
-      { cls: "ww", name: "Whalley–Wilmott", value: `${sgn(wwLo[p.i], 2)} to ${sgn(wwHi[p.i], 2)}` },
-    ]);
-    // table
-    const RK = G.risk[state.cost], t = $("#risk-table"); t.replaceChildren();
-    $("#cost-name").textContent = state.cost + " bps";
-    const head = h("tr", {}, h("thead", {}, t));
-    ["Policy", "Risk", "vs DP (95% CI)", "Trades", "Cost"].forEach((x) => h("th", {}, head, x));
-    const body = h("tbody", {}, t);
-    for (const key of ["dp", "mpc", "learned", "delta", "ww"]) {
-      const r = RK[key], tr = h("tr", key === "mpc" ? { class: "hl" } : {}, body);
-      who(h("td", {}, tr), key);
-      h("td", {}, tr, r.entropic.toFixed(4));
-      const td = h("td", {}, tr, key === "dp" ? "—" : sgn(-r.gain, 4));
-      if (key !== "dp") h("span", { class: "sub" }, td, `${sgn(-r.gain_hi, 4)} to ${sgn(-r.gain_lo, 4)}`);
-      h("td", {}, tr, r.trades.toFixed(1));
-      h("td", {}, tr, r.cost.toFixed(3));
-    }
-    $("#risk-note").textContent = `Entropic risk (a = 1, lower is better) on ${G.n_test.toLocaleString("en")} unseen paths. The DP's exact value is ${G.dp_value[state.cost].toFixed(4)}; the simulated value differs by sampling noise. Trades and cost ($ per $100 of stock) are per option.`;
-  }
-
-  /* ---------- gap to the optimum across costs (Fig. 2) ---------- */
-  const gapKeys = ["mpc", "learned", "delta", "ww"];
-  legend($("#gap-legend"), gapKeys.map((k) => ({ ...WHO[k], marker: true })));
-  // gain = -(extra risk over DP), so the gap's interval is [-gain_hi, -gain_lo]
-  const gapOf = (c, k) => { const r = G.risk[String(c)][k]; return { v: -r.gain, lo: -r.gain_hi, hi: -r.gain_lo }; };
-  function renderGap() {
-    const host = $("#gap-plot"), C = G.costs;
-    const pts = C.flatMap((c) => gapKeys.map((k) => gapOf(c, k)));
-    const lo = Math.min(...pts.map((g) => g.lo)) / 1.5, hi = Math.max(...pts.map((g) => g.hi)) * 1.5;
-    const ticks = [1e-4, 3e-4, 1e-3, 3e-3, 0.01, 0.03, 0.1, 0.3].filter((t) => t >= lo && t <= hi);
-    const f = frame(host, { height: 330, ylog: true, x: [-0.5, C.length - 0.5], y: [lo, hi], xTicks: C.map((_, i) => i), xFmt: (i) => C[i] + " bps",
-      yTicks: ticks, yFmt: (t) => String(t), xLabel: "trading cost", yLabel: "extra risk over the optimum", margin: { l: 58 },
-      aria: "Extra entropic risk over the optimal policy, by method and trading cost, with 95% intervals" });
-    const i0 = C.map(String).indexOf(state.cost), half = (f.sx(1) - f.sx(0)) / 2;
-    f.svg.insertBefore(el("rect", { x: f.sx(i0) - half, y: f.y1, width: 2 * half, height: f.y0 - f.y1, class: "colhl" }), f.svg.firstChild);
-    const dx = Math.min(10, half / 3);
-    C.forEach((c, i) => gapKeys.forEach((k, j) => {
-      const g = gapOf(c, k), x = f.sx(i) + (j - 1.5) * dx, cls = WHO[k].cls;
-      el("line", { x1: x, x2: x, y1: f.sy(g.lo), y2: f.sy(g.hi), class: "whisker c-" + cls }, f.svg);
-      mark(f.svg, x, f.sy(g.v), cls);
-    }));
-    hover(host, f, (px) => { const i = Math.max(0, Math.min(C.length - 1, Math.round(f.sx.inv(px)))); return { i, x: f.sx(i), title: `${C[i]} bps · extra risk over DP (95% CI)` }; },
-      (p) => gapKeys.map((k) => { const g = gapOf(C[p.i], k); return { ...WHO[k], value: `${g.v.toFixed(4)} [${g.lo.toFixed(4)}, ${g.hi.toFixed(4)}]` }; }));
-  }
-
-  /* ---------- closed loop ---------- */
-  const setPath = segmented($("#path"), G.examples.map((e, i) => ({ value: i, label: e.name.replace(/ \(.*\)/, "") })), state.path, (v) => { state.path = v; renderLoop(); });
-  const loopKeys = ["delta", "ww", "dp", "mpc", "learned"];
-  legend($("#loop-legend"), loopKeys.map((k) => WHO[k]));
-
-  function spotChart(host, spot, title, extraRows) {
-    const n = spot.length - 1;
-    const lo = Math.min(...spot, 100), hi = Math.max(...spot, 100), pad = Math.max(1, (hi - lo) * 0.12);
-    const y0 = Math.floor((lo - pad) / 2) * 2, y1 = Math.ceil((hi + pad) / 2) * 2;
-    const step = (y1 - y0) > 16 ? 5 : 2, ticks = []; for (let t = Math.ceil(y0 / step) * step; t <= y1; t += step) ticks.push(t);
-    const f = frame(host, { height: 150, x: [0, n], y: [y0, y1], xTicks: [], yTicks: ticks, yLabel: "spot", margin: { b: 8 }, aria: title });
-    el("line", { x1: f.x0, x2: f.x1, y1: f.sy(100), y2: f.sy(100), class: "limit" }, f.svg);
-    el("text", { x: f.x1 - 4, y: f.sy(100) - 5, "text-anchor": "end", class: "note" }, f.svg).textContent = "strike";
-    el("path", { d: pathD(spot.map((_, i) => i), spot, f.sx, f.sy), class: "line c-spot" }, f.svg);
-    hover(host, f, (px) => { const t = Math.max(0, Math.min(n, Math.round(f.sx.inv(px)))); return { t, x: f.sx(t), title: `day ${t}` }; },
-      (p) => [{ cls: "spot", name: "spot", value: spot[p.t].toFixed(2) }].concat(extraRows ? extraRows(p.t) : []));
-  }
-
-  function positionChart(host, delta, traces, keys, title) {
-    const n = delta.length;
-    const f = frame(host, { height: 260, x: [0, n], y: [-0.04, 1.04], xTicks: [0, 5, 10, 15, 20, n].filter((v, i, a) => a.indexOf(v) === i),
-      yTicks: [0, 0.25, 0.5, 0.75, 1], yFmt: (t) => t.toFixed(2), xLabel: "trading day", yLabel: "shares held", aria: title });
-    for (const y of [0, 1]) el("line", { x1: f.x0, x2: f.x1, y1: f.sy(y), y2: f.sy(y), class: "limit" }, f.svg);
-    el("text", { x: f.x1 - 4, y: f.sy(1) - 5, "text-anchor": "end", class: "note" }, f.svg).textContent = "position limit";
-    for (const k of keys) {
-      if (WHO[k].dash) continue;
-      el("path", { d: stepD(traces[k].position, f.sx, f.sy), class: "line c-" + WHO[k].cls }, f.svg);
-    }
-    el("path", { d: stepD(delta, f.sx, f.sy), class: "line c-ref dash" }, f.svg);
-    hover(host, f, (px) => { const t = Math.max(0, Math.min(n - 1, Math.floor(f.sx.inv(px)))); return { t, x: f.sx(t + 0.5), title: `day ${t} → ${t + 1}` }; },
-      (p) => keys.map((k) => ({ ...WHO[k], value: (WHO[k].dash ? delta[p.t] : traces[k].position[p.t]).toFixed(3) })));
-  }
-
-  function resultTable(t, traces, keys, best) {
-    t.replaceChildren();
-    const head = h("tr", {}, h("thead", {}, t));
-    ["Policy", "Final P&L", "Costs paid", "Trades"].forEach((x) => h("th", {}, head, x));
-    const body = h("tbody", {}, t);
-    for (const k of keys) {
-      const tr = h("tr", k === best ? { class: "hl" } : {}, body);
-      who(h("td", {}, tr), k);
-      h("td", {}, tr, sgn(traces[k].pnl, 2));
-      h("td", {}, tr, traces[k].cost.toFixed(3));
-      h("td", {}, tr, String(traces[k].trades));
-    }
-  }
-
-  function renderLoop() {
-    const ex = G.examples[state.path], tr = G.traces[state.cost][state.path];
-    spotChart($("#loop-spot"), ex.spot, "Simulated spot path", (t) => t < ex.delta.length ? [{ cls: "ref", dash: true, name: "delta", value: ex.delta[t].toFixed(3) }] : []);
-    positionChart($("#loop-pos"), ex.delta, tr, loopKeys, "Shares held by each policy");
-    resultTable($("#loop-table"), tr, loopKeys, "mpc");
-  }
-
-  /* ---------- real data ---------- */
-  const shownReal = ["delta", "ww", "dp_real", "mpc", "learned"];
-  const methods = ["ww", "dp", "mpc_band", "deep_band", "deep_mlp", "deep_band_garch"];
-  legend($("#real-legend"), shownReal.map((k) => WHO[k]));
-  (() => {   // overview: gain over daily delta, every method x every stock
-    const t = $("#real-overview"), head = h("tr", {}, h("thead", {}, t));
-    h("th", {}, head, "Certainty-equivalent gain over daily delta");
-    R.forEach((r) => h("th", {}, head, r.ticker));
-    const body = h("tbody", {}, t);
-    for (const lab of methods) {
-      const tr = h("tr", lab === "mpc_band" ? { class: "hl" } : {}, body);
-      who(h("td", {}, tr), RW[lab]);
-      for (const r of R) {
-        const row = r.summary.find((x) => x.label === lab), sig = row.gain_lo > 0 || row.gain_hi < 0;
-        const td = h("td", sig ? { class: "sig" } : {}, tr, sgn(row.gain, 3));
-        h("span", { class: "sub" }, td, `${sgn(row.gain_lo, 3)} to ${sgn(row.gain_hi, 3)}`);
-      }
-    }
-  })();
-
-  /* ---------- forest plot: gain over daily delta per stock (Fig. 3) ---------- */
-  const forestRows = [
-    { lab: "dp", key: "dp_real", short: "DP" }, { lab: "mpc_band", key: "mpc", short: "MPC" },
-    { lab: "deep_band", key: "learned", short: "Band" }, { lab: "deep_band_garch", key: "learned_garch", short: "Band·G", shape: "diamond" },
-    { lab: "deep_mlp", key: "mlp", short: "MLP" }, { lab: "ww", key: "ww", short: "W–W" },
-  ];
-  legend($("#forest-legend"), forestRows.map((r) => ({ ...WHO[r.key], name: `${r.short}: ${WHO[r.key].name}`, marker: true, shape: r.shape })));
-  function renderForest() {
-    const host = $("#forest"); host.replaceChildren();
-    const rows = R.flatMap((A) => forestRows.map((fr) => A.summary.find((x) => x.label === fr.lab)));
-    let lo = Math.min(0, ...rows.map((r) => r.gain_lo)), hi = Math.max(0, ...rows.map((r) => r.gain_hi));
-    const step = [0.05, 0.1, 0.2, 0.25, 0.5, 1].find((s) => (hi - lo) / s <= 5);
-    lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
-    const ticks = []; for (let t = lo; t <= hi + 1e-9; t += step) ticks.push(+t.toFixed(2));
-    // create every panel before drawing any, so each is measured at its final grid width
-    const plots = R.map((A) => {
-      const panel = h("div", { class: "panel" }, host), title = h("h4", {}, panel, A.ticker + " ");
-      h("span", {}, title, `${A.n_test} options`);
-      return h("div", { class: "plot" }, panel);
-    });
-    R.forEach((A, a) => {
-      const plot = plots[a], n = forestRows.length;
-      const f = frame(plot, { height: 34 + 24 * n, x: [lo, hi], y: [n, 0], xTicks: ticks, yTicks: [], xFmt: (t) => t === 0 ? "0" : sgn(t, (String(step).split(".")[1] || "").length),
-        xLabel: "gain over daily delta ($)", minW: 180, margin: { t: 4, l: 50, r: 10, b: 34 }, aria: `${A.ticker}: certainty-equivalent gain over daily delta with 95% intervals` });
-      for (const t of ticks) el("line", { x1: f.sx(t), x2: f.sx(t), y1: f.y1, y2: f.y0, class: t === 0 ? "zero" : "grid" }, f.svg);
-      forestRows.forEach((fr, i) => {
-        const r = A.summary.find((x) => x.label === fr.lab), y = f.sy(i + 0.5), cls = WHO[fr.key].cls, sig = r.gain_lo > 0 || r.gain_hi < 0;
-        el("text", { x: f.x0 - 8, y: y + 4, "text-anchor": "end", class: "tick" }, f.svg).textContent = fr.short;
-        const g = el("g", {}, f.svg);
-        el("title", {}, g).textContent = `${WHO[fr.key].name}: ${sgn(r.gain, 3)} [${sgn(r.gain_lo, 3)}, ${sgn(r.gain_hi, 3)}]`;
-        el("line", { x1: f.sx(r.gain_lo), x2: f.sx(r.gain_hi), y1: y, y2: y, class: "whisker c-" + cls }, g);
-        mark(g, f.sx(r.gain), y, cls, { open: !sig, shape: fr.shape });
-      });
-    });
-  }
-
-  const setAsset = segmented($("#asset"), R.map((r, i) => ({ value: i, label: r.ticker })), state.asset, (v) => { state.asset = v; state.ep = 0; fillEpisodes(); renderReal(); });
-  const sel = $("#real-ep");
-  sel.addEventListener("change", () => { state.ep = +sel.value; renderReplay(); });
-  function fillEpisodes() {
-    sel.replaceChildren();
-    let worst = 0;
-    R[state.asset].replays.forEach((r, i) => h("option", { value: String(i) }, sel,
-      r.kind === "worst" ? `${r.start} · worst #${++worst} for daily delta` : `${r.start} · typical month`));
-  }
-  const byWho = (traces) => Object.fromEntries(Object.entries(traces).map(([k, v]) => [RW[k], v]));
-  function renderReplay() {
-    const A = R[state.asset], r = A.replays[state.ep];
-    spotChart($("#real-spot"), r.spot, `${A.ticker}, rescaled to 100 at the start`, (t) => [{ cls: "spot", name: A.pricing === "VIX" ? "VIX" : "vol (%)", value: r.vol[t].toFixed(1) }]);
-    const tr = byWho(r.traces);
-    positionChart($("#real-pos"), r.delta, tr, shownReal, "Shares held by each policy");
-    resultTable($("#real-ep-table"), tr, shownReal, "mpc");
-  }
-  function renderReal() {
-    const A = R[state.asset], t = $("#real-table");
-    $("#real-name").textContent = `${A.ticker} (${A.n_test} options, ${A.test_start.slice(0, 4)}–${A.test_end.slice(0, 4)}, priced at ${A.pricing})`;
-    t.replaceChildren();
-    const head = h("tr", {}, h("thead", {}, t));
-    ["Policy", "Risk (a = " + A.risk_aversion + ")", "Gain vs daily delta", "CVaR 5%", "Std", "Mean P&L", "Trades", "Cost"].forEach((x) => h("th", {}, head, x));
-    const body = h("tbody", {}, t);
-    for (const row of A.summary) {
-      const sig = row.label !== "delta_daily" && (row.gain_lo > 0 || row.gain_hi < 0);
-      const tr = h("tr", row.label === "mpc_band" ? { class: "hl" } : {}, body);
-      who(h("td", {}, tr), RW[row.label]);
-      h("td", {}, tr, fmt(row.entropic, 3));
-      const td = h("td", sig ? { class: "sig" } : {}, tr, row.label === "delta_daily" ? "—" : sgn(row.gain, 3));
-      if (row.label !== "delta_daily") h("span", { class: "sub" }, td, `${sgn(row.gain_lo, 3)} to ${sgn(row.gain_hi, 3)}`);
-      h("td", {}, tr, fmt(row.cvar, 2));
-      h("td", {}, tr, row.std.toFixed(2));
-      h("td", {}, tr, sgn(row.mean, 2));
-      h("td", {}, tr, row.trades.toFixed(1));
-      h("td", {}, tr, row.cost.toFixed(3));
-    }
-    renderReplay();
-  }
-  fillEpisodes();
-
-  /* ---------- gradients ---------- */
-  const noises = [...new Set(D.gradients.errors.map((r) => r.noise))];
-  const setNoise = segmented($("#noise"), noises.map((n) => ({ value: n, label: n + " shares" })), state.noise, (v) => { state.noise = v; renderGrad(); });
-  legend($("#grad-legend"), [WHO.pathwise, WHO.score]);
-  function renderGrad() {
-    const rows = D.gradients.errors.filter((r) => r.noise === state.noise);
-    const batches = [...new Set(rows.map((r) => r.batch))];
-    const ys = rows.map((r) => r.rel_error);
-    const lo = Math.pow(10, Math.floor(Math.log10(Math.min(...D.gradients.errors.map((r) => r.rel_error))))),
-      hi = Math.pow(10, Math.ceil(Math.log10(Math.max(...D.gradients.errors.map((r) => r.rel_error)))));
-    const yt = []; for (let v = lo; v <= hi * 1.001; v *= 10) yt.push(v);
-    const host = $("#grad-err");
-    const f = frame(host, { height: 250, xlog: true, ylog: true, x: [batches[0] / 1.5, batches[batches.length - 1] * 1.5], y: [lo, hi], xTicks: batches, yTicks: yt,
-      yFmt: (v) => v >= 1 ? String(v) : String(v), xLabel: "episodes per gradient estimate", yLabel: "relative error", aria: "Gradient error vs batch size" });
-    for (const est of ["pathwise", "score"]) {
-      const pts = rows.filter((r) => r.estimator === est);
-      el("path", { d: pathD(pts.map((r) => r.batch), pts.map((r) => r.rel_error), f.sx, f.sy), class: "line c-" + WHO[est].cls }, f.svg);
-      for (const r of pts) el("circle", { cx: f.sx(r.batch), cy: f.sy(r.rel_error), r: 4.5, class: "dot f-" + WHO[est].cls }, f.svg);
-    }
-    hover(host, f, (px) => { let best = 0, d = Infinity; batches.forEach((b, i) => { const dd = Math.abs(f.sx(b) - px); if (dd < d) { d = dd; best = i; } }); return { b: batches[best], x: f.sx(batches[best]), title: `${batches[best]} episodes` }; },
-      (p) => ["pathwise", "score"].map((est) => ({ ...WHO[est], value: rows.find((r) => r.batch === p.b && r.estimator === est).rel_error.toFixed(2) })));
-    // learning curves
-    const C = D.gradients.curves, ch = $("#grad-curve");
-    const vr = C.map((r) => r.val_risk), vlo = Math.floor(Math.min(...vr) * 200) / 200, vhi = Math.ceil(Math.max(...vr) * 200) / 200;
-    const yticks = []; for (let v = vlo; v <= vhi + 1e-9; v += 0.005) yticks.push(+v.toFixed(3));
-    const xmax = Math.max(...C.map((r) => r.episodes)) / 1e6;
-    const g = frame(ch, { height: 250, x: [0, xmax], y: [vlo, vhi], xTicks: [0, 0.5, 1, 1.5].filter((v) => v <= xmax + 1e-9), yTicks: yticks,
-      yFmt: (v) => v.toFixed(3), xLabel: "training episodes (millions)", yLabel: "validation risk", aria: "Learning curves" });
-    for (const est of ["pathwise", "score"]) {
-      const pts = C.filter((r) => r.estimator === est);
-      el("path", { d: pathD(pts.map((r) => r.episodes / 1e6), pts.map((r) => r.val_risk), g.sx, g.sy), class: "line c-" + WHO[est].cls }, g.svg);
-    }
-    const steps = [...new Set(C.map((r) => r.episodes))];
-    hover(ch, g, (px) => { const v = g.sx.inv(px) * 1e6; let best = steps[0]; steps.forEach((s) => { if (Math.abs(s - v) < Math.abs(best - v)) best = s; }); return { e: best, x: g.sx(best / 1e6), title: `${(best / 1e6).toFixed(2)} M episodes` }; },
-      (p) => ["pathwise", "score"].map((est) => ({ ...WHO[est], value: C.find((r) => r.episodes === p.e && r.estimator === est).val_risk.toFixed(4) })));
-  }
-
-  /* ---------- checks ---------- */
-  (() => {
-    const c = G.checks, host = $("#checks");
-    const card = (title, html) => { const d = h("div", { class: "check" }, host); h("h3", {}, d, title); const p = h("p", {}, d); p.innerHTML = html; };
-    const ref = c.dp_refinement, g = c.gap_to_dp, gp = (k) => `<span class="num">${sgn(g[k].gap, 4)}</span> (${sgn(g[k].lo, 4)} to ${sgn(g[k].hi, 4)})`;
-    card("A published result, reproduced", `Zero-cost daily delta hedging error: predicted std √(π/4)·vega·σ/√N = <span class="num">${c.kamal_derman.predicted.toFixed(3)}</span> (Kamal &amp; Derman [7]); observed <span class="num">${c.kamal_derman.observed.toFixed(3)}</span> on ${G.n_test.toLocaleString("en")} paths.`);
-    card("The DP converges", `Optimal risk at 10 bps as both grid steps halve (${ref.map((r) => `${r[0]}×${r[1]}`).join(", ")}): <span class="num">${ref.map((r) => r[2].toFixed(4)).join(" → ")}</span>. A brute-force check confirms that “clip to the band” is the best action from every grid position.`);
-    card("Simulation agrees with the DP", `Exact DP value <span class="num">${c.dp_mc.value.toFixed(4)}</span>; simulating its policy on unseen paths gives <span class="num">${c.dp_mc.mc.toFixed(4)}</span> (95% CI ${c.dp_mc.lo.toFixed(4)} to ${c.dp_mc.hi.toFixed(4)}).`);
-    card("Gap to the optimum", `Paired bootstrap at 10 bps, extra entropic risk over DP: MPC ${gp("mpc")}, learned band ${gp("learned")}, daily delta ${gp("delta")}, Whalley–Wilmott ${gp("ww")}.`);
-    card("Training and testing see the same P&L", `The PyTorch P&L used for training matches the backtester for every trained policy to <span class="num">${c.parity.toExponential(0)}</span>, and its gradient matches finite differences (tests).`);
-    card("Limiting cases", `No costs: every band collapses to delta, and Whalley–Wilmott equals the daily delta hedge exactly. More costs widen the DP band; more risk aversion narrows it. Requests outside the position limits are clipped and counted (none from any policy shown).`);
-  })();
-
-  const all = () => { renderBands(); renderGap(); renderLoop(); renderForest(); renderReal(); renderGrad(); };
-  all();
-  let w = document.body.clientWidth;
-  new ResizeObserver(() => { if (document.body.clientWidth !== w) { w = document.body.clientWidth; all(); } }).observe(document.body);
-
-  /* ---------- print: the default state the captions describe, with every detail open ---------- */
-  let beforePrint = null;
-  const applyState = (s) => {
-    Object.assign(state, s);
-    costSetters.forEach((f) => f(state.cost)); setPath(state.path); setAsset(state.asset); setNoise(state.noise);
-    leftInput.value = state.left; $("#left-out").textContent = state.left + (state.left === 1 ? " day" : " days");
-    fillEpisodes(); sel.value = String(state.ep);
-    all();
-  };
-  addEventListener("beforeprint", () => {
-    beforePrint = { ...state };
-    document.querySelectorAll("details").forEach((d) => { d.dataset.wasOpen = d.open; d.open = true; });
-    applyState(DEFAULTS);
-  });
-  addEventListener("afterprint", () => {
-    document.querySelectorAll("details").forEach((d) => { d.open = d.dataset.wasOpen === "true"; });
-    if (beforePrint) applyState(beforePrint);
-  });
-})();
-</script>
-<script>
-// Typeset the numbered equations once KaTeX (deferred) has loaded; without it, the Unicode fallback stays.
-document.addEventListener("DOMContentLoaded", () => {
-  if (!window.katex) return;
-  document.querySelectorAll(".tex[data-tex]").forEach((n) => {
-    try { katex.render(n.dataset.tex, n, { displayMode: true, throwOnError: true }); } catch (e) { /* keep the fallback */ }
-  });
-});
-document.getElementById("print").addEventListener("click", () => window.print());
-</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script defer src="data.js"></script>
+<script defer src="bench.js"></script>
+<script defer src="app.js"></script>
 </body>
 </html>
