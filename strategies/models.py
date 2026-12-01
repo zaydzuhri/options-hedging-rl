@@ -127,10 +127,13 @@ def simulate_fitted_gjr_garch(fit, n_paths, n_steps, seed=0):
 
 class GJRGarch:
     """GJR-GARCH(1,1) belief for planning (see the recursion above), per-step parameters.
-    The conditional variance v is filtered from the episode's observed returns, starting at h0."""
+    The conditional variance v is filtered from the episode's observed returns, starting at h0; without
+    h0, at the variance the first observation's pricing vol implies (exact when the option is priced at the
+    simulator's true vol, "vol": {"type": "true"})."""
 
-    def __init__(self, mu, omega, alpha, gamma, beta, h0, **_):
+    def __init__(self, mu, omega, alpha, gamma, beta, h0=None, **_):
         self.mu, self.omega, self.alpha, self.gamma, self.beta, self.h0 = mu, omega, alpha, gamma, beta, h0
+        self.h_ref = h0 if h0 is not None else omega / (1 - alpha - gamma / 2 - beta)  # sizes grids (long-run var)
 
     def next_var(self, v, eps):
         return gjr_garch_var(v, eps, self.omega, self.alpha, self.gamma, self.beta)
@@ -142,6 +145,8 @@ class GJRGarch:
         """Call once per step, before planning: update the variance with the latest return."""
         if self.last_spot is not None:
             self.v = self.next_var(self.v, math.log(obs.spot / self.last_spot) - self.mu)
+        elif self.v is None:
+            self.v = obs.vol**2 * obs.tau / obs.steps_left
         self.last_spot = obs.spot
 
     def drift(self, obs):

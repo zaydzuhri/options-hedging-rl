@@ -206,10 +206,10 @@ class DPHedge(Strategy):
         g, h, c, Gr = p.get("risk_aversion", 1.0), self._h(obs), obs.cost_rate, math.exp(obs.rate * dt)
         z, wq = hermegauss(p.get("n_quad", 32))
         logw = np.log(wq / math.sqrt(2 * math.pi))
-        v_lo, v_hi = p.get("v_range", (0.5 * m.omega / (1 - m.beta), 25 * m.h0))
+        v_lo, v_hi = p.get("v_range", (0.5 * m.omega / (1 - m.beta), 25 * m.h_ref))
         logv = np.linspace(math.log(v_lo), math.log(v_hi), p.get("n_v", 40))
         V = np.exp(logv)
-        half = p.get("x_width", 6.0) * math.sqrt(2 * N * m.h0)
+        half = p.get("x_width", 6.0) * math.sqrt(2 * N * m.h_ref)
         x = np.linspace(math.log(obs.strike) - half, math.log(obs.strike) + half, p.get("n_x", 121))
         S, dx = np.exp(x), x[1] - x[0]
         payoff = np.maximum(S - obs.strike, 0.0) if obs.is_call else np.maximum(obs.strike - S, 0.0)

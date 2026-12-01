@@ -113,13 +113,22 @@ def load_market_data(cfg) -> pd.DataFrame:
     data, vol = cfg["data"], cfg["vol"]
     spy = cfg["market"].get("steps_per_year", 252)
 
+    true_vol = None
     if data["source"] == "yahoo":
         spot = download_close(data["ticker"], data.get("start"), data.get("end"), data.get("interval", "1d"))
     elif data["source"] == "gbm":
         spot = simulate_gbm(data["n_steps"], data.get("s0", 100.0), data.get("mu", 0.0),
                             data["sigma"], data.get("seed", 0), spy)
+    elif data["source"] == "gjr_garch":   # one long path (independent paths: give n_paths, see load_episodes)
+        p = [data[k] for k in ("omega", "alpha", "gamma", "beta")]
+        z = np.random.default_rng(data.get("seed", 0)).standard_normal(data["n_steps"])
+        h_bar = p[0] / (1 - p[1] - p[2] / 2 - p[3])                # long-run variance: the path starts there
+        eps, var = gjr_garch_shocks(data["n_steps"], *p, np.array([h_bar]), lambda k: z[k:k + 1])
+        spot = pd.Series(data.get("s0", 100.0) * np.exp(np.concatenate([[0.0], np.cumsum(data.get("mu", 0.0) + eps[0])])),
+                         name="close")
+        true_vol = np.sqrt(var[0] * spy)                            # at each close: the vol of the next return
     else:
-        raise ValueError(f"unknown data source {data['source']!r} (use 'yahoo' or 'gbm')")
+        raise ValueError(f"unknown data source {data['source']!r} (use 'yahoo', 'gbm' or 'gjr_garch')")
     df = spot.to_frame("spot")
 
     # The volatility we PRICE and compute delta with. It is only an estimate of the
@@ -141,8 +150,12 @@ def load_market_data(cfg) -> pd.DataFrame:
         last_seen = pd.Series(iv.index, index=iv.index).reindex(days).ffill()
         fresh = (days - pd.DatetimeIndex(last_seen)).days <= vol.get("max_stale_days", 7)
         df["vol"] = iv.reindex(days).ffill()[fresh].reindex(df.index)
+    elif vol["type"] == "true":       # the simulator's own conditional vol (gjr_garch path): the seller knows it
+        if true_vol is None:
+            raise ValueError("vol type 'true' needs a simulated gjr_garch path")
+        df["vol"] = true_vol
     else:
-        raise ValueError(f"unknown vol type {vol['type']!r} (use 'constant', 'realized', 'ticker' or 'implied')")
+        raise ValueError(f"unknown vol type {vol['type']!r} (use 'constant', 'realized', 'ticker', 'implied' or 'true')")
     return df.loc[df["vol"].first_valid_index():]   # drop the warm-up rows before the first vol value
 
 
@@ -191,9 +204,9 @@ def load_episodes(cfg) -> tuple[list[Episode], str]:
     """Episodes plus a one-line description of where they came from. Two kinds of data:
       - one long price series (yahoo, gbm): sliced into option lifetimes by make_episodes; with a
         "split" in the config, only the test part (learned strategies train on the part before)
-      - a set of independent simulated paths (gjr_garch): each path is one episode"""
+      - a set of independent simulated paths (gjr_garch with n_paths): each path is one episode"""
     data, n_steps = cfg["data"], cfg["option"]["maturity_steps"]
-    if data["source"] == "gjr_garch":
+    if data["source"] == "gjr_garch" and "n_paths" in data:
         if cfg["vol"]["type"] != "constant" or "split" in cfg:
             raise ValueError("gjr_garch paths only support a constant pricing vol and no train/test split")
         paths = simulate_gjr_garch(data["n_paths"], n_steps, data["mu"], data["omega"], data["alpha"],

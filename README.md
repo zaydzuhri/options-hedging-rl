@@ -64,12 +64,16 @@ One episode is a finite-horizon stochastic control problem with N steps (N = `ma
   "name": "spy_vix",                       // results folder name
   "data": {"source": "yahoo", "ticker": "SPY", "start": "2005-01-01", "end": "2025-12-31", "interval": "1d"},
   //   or {"source": "gbm", "n_steps": 50000, "sigma": 0.2, "mu": 0.05, "seed": 0}   (simulated Black-Scholes world)
-  //   or {"source": "gjr_garch", "n_paths": 1310720, "mu": ..., "omega": ..., "alpha": ..., "gamma": ..., "beta": ..., "h0": ..., "seed": 0}
-  //      independent simulated paths with moving volatility, one episode each (needs a constant vol);
+  //   or {"source": "gjr_garch", "n_steps": 500000, "mu": ..., "omega": ..., "alpha": ..., "gamma": ..., "beta": ..., "seed": 0}
+  //      one long simulated path with moving volatility (per-step parameters), used like "gbm"; pair it with
+  //      "vol": {"type": "true"} (see configs/gjr_garch_bench.json)
+  //   or {"source": "gjr_garch", "n_paths": 1310720, ..., "h0": ..., "seed": 0}
+  //      independent simulated paths starting at variance h0, one episode each (needs a constant vol);
   //      see configs/paper_gjr_garch.json, the setting of Neagu et al. 2025 (arXiv:2504.05521)
   "vol": {"type": "ticker", "ticker": "^VIX", "scale": 0.01},   // vol used to price the option + compute delta
   //   or {"type": "realized", "window": 21}   trailing realized vol
   //   or {"type": "constant", "value": 0.2}
+  //   or {"type": "true"}   a simulated gjr_garch path's own conditional vol (the seller knows today's true vol)
   //   or {"type": "implied", "symbol": "AAPL", "max_stale_days": 7}   the market's real ~30-day at-the-money
   //      implied vol for that stock, from DoltHub (free, US stocks, 2019-02 onward; see configs/aapl_implied.json).
   //      Gaps up to max_stale_days are filled with the last value; options overlapping longer gaps are skipped.
