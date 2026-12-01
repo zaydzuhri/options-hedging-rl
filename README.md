@@ -58,6 +58,8 @@ One episode is a finite-horizon stochastic control problem with N steps (N = `ma
 
 **Why the options are synthetic:** Yahoo has no historical option prices, only real stock (and VIX) prices. So at each start date we *pretend* to sell an option priced by Black-Scholes using a volatility estimate (`vol` in the config), then let the **real** price path play out. When the estimate is wrong (it always is, somewhat), delta hedging is imperfect, and that's where a learned policy could do better. With `"vol": {"type": "implied"}` the estimate is the one the market actually used for that stock on that day, so the premium is close to what you'd really have been paid (minus the bid/ask spread; `option.vol_markup` can add one).
 
+**Where the data comes from.** The repo holds no market data: the first run of a real-data config downloads it and caches it in `data_cache/` (not committed). Prices and VIX are Yahoo Finance daily closes, adjusted for splits and dividends (`yfinance`, `auto_adjust=True`), over the fixed date ranges in each config (KO, JNJ, AAPL 1990–2025; SPY and VIX 2005–2025). Implied vols (only `aapl_implied`, `aapl_costs` and `aapl_mpc_feedback` use them) come from the DoltHub database `post-no-preference/options`, which has no end date, so they can grow. Each episode is rescaled to start at $100, so results depend only on daily returns, which Yahoo's later dividend adjustments don't change. On 2026-11-28 a fresh download of KO and SPY matched the data behind our results: same days, same prices, daily returns within 3e-6 (CSV rounding). If Yahoo ever corrects past prices, results can shift slightly.
+
 ## Config reference
 ```jsonc
 {
